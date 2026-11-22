@@ -492,6 +492,84 @@ NEEDS DESIGN NEXT (Todd to journal):
     formula waiting yet.
 
 
+THE BIG GOAL FOR THE THISTLEDOWN REGION (Todd, Nov 22) - THE BLUE TOWER
+-----------------------------------------------------------------------
+The player is coached to un-hex places and creatures and bring color back.
+But each restored screen alone doesn't feel like progress on a mission.
+Old Moss is probably NOT in this first region (two linked areas already
+planned out of it). The region's real goal: open a route to the next part
+of the world, north of the BLUE TOWER (through the Dark Forest). The
+player doesn't know this at first and only realizes it much later.
+
+THE SIGIL: the Blue Tower's entrance needs a completed, enchanted sigil:
+a six-pointed star (two triangles, like the Star of David). It echoes the
+six-petal flower we find early and grind for magic. (The Keep, the GRAY
+KEEP, goes with the four-petal flower: four pillars/statues, four-part lock.)
+  - The sigil is broken into 6 pieces: 6 rhombus shapes.
+  - Before assembly they're just "an unusual stone with odd designs on it."
+    They STACK in the backpack with a count (one slot, not six).
+  - Each one may first be named after where it was found ("Western Side
+    shard"). If the player shows them to Owl, by the third one Owl realizes
+    they belong together and they're renamed "pieces of the Blue Tower
+    sigil." The player might never ask Owl; it must all still work.
+  - Assembly puzzle (later): the pieces lie on a blank slate, already
+    turned the right way. Touch one to grab it and slide it; when its edge
+    is close to a matching piece, they fuse with a click. Marks, lines or
+    colors on the pieces show up at assembly time to help.
+  - One piece is found in a tent on the Western Side, separate from
+    whatever Fox does or trades.
+  - TO DO: Todd places all 6 on the world map (next session). Then we
+    design the chain of events to reach each one, starting with the first
+    two.
+  - Shards are never in Fennel's treat menu.
+
+RULE: NO DEAD ENDS WITH FENNEL
+------------------------------
+Everything in Fennel's treat menu can be spared. Dew, honeycake and the
+button exist only for her. Honey, fruit, berries and baked goods are
+renewable. Curios and quest pieces never appear in the treat menu. Keep it
+that way: nothing the player needs later can be given away.
+
+THE QUARRY, THE PICK, THE WAGON, AND FOX (Todd, Nov 22)
+-------------------------------------------------------
+- A PICK, broken, in the Keep's lower level (Mend fixes it).
+- An ORE WAGON in the Keep's lower level: a tricycle wagon (one steering
+  wheel up front, two in back). One wheel broken, one missing, one still
+  on. All need grease to roll, and a plank or two to shore up the sides.
+  When you use the quarry, you see the hero pulling the wagon behind.
+- GREASE comes from FOX (trades). Later, find one more place in this
+  region where grease is needed.
+- A SOFTENING SPELL: cast on a section, pile or mound of rock at the
+  quarry, which softens it so the pick can work it. The pick then collects
+  the whole pile, which fills the wagon. Haul it to be processed. Want
+  another wagon-load? Cast the spell again. The spell needs an ingredient
+  Fox provides, so each load means working with Fox again.
+- Copper: we need something made of just copper (maybe two things)
+  before expanding the smithy into bronze. A few sessions away.
+
+KEEP CHANGES FOR NEXT BUILD (Todd, Nov 22)
+------------------------------------------
+- Turn the Keep so its door faces EAST, toward the Western Side and the
+  tents. The road south from Sunny Lane enters a little to the right and
+  runs down beside the Keep, so the hero is always visible walking in.
+  Keep the bramble wall on that first approach.
+- Move the four statues to suit the new front (or make them four pillars).
+  No real keys: a key inside the Keep can't be needed to open the Keep.
+- Keep the dense forest around the Keep exactly as it is (Todd loves it).
+- Decorate the ground floor (look-only is fine): kitchen cupboards,
+  counters and a work island; ballroom chairs along one or two walls with
+  small end tables, and a little bar or counter at one end.
+- Todd liked the music box.
+
+FIXES FOR NEXT BUILD
+--------------------
+- Symbols book: the picture of the Looping Knot must match the rune stone
+  outside the hut. Keep the stone as it is; change the book.
+- Library: walking in the doorway's column (straight up past Owl's desk)
+  makes the bookshelf colors flash. Make them steady.
+- Todd: library books are great, very usable and easy to understand.
+
+
 v10 CHANGES (Nov 19, late)
 --------------------------
 Two new areas to WALK, not finish. Both stay gray for now and show a
@@ -682,6 +760,8 @@ SESSION LOG
             ground floor, pipe animation, satchel. Idea bank, Carry ideas.
             v10: Western Side and Clay Swamp (walkable, gray), hedgehog
             chain. Carry: no slowdown, blocks other spells while held.
+2026-11-22  Design talk: Blue Tower goal, six sigil pieces, no-dead-end
+            rule for Fennel, quarry/pick/wagon/Fox plan, Keep turn.
 
 
 TODD'S NOTES
