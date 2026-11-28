@@ -492,6 +492,65 @@ NEEDS DESIGN NEXT (Todd to journal):
     formula waiting yet.
 
 
+TODD'S NOTES, NOV 28 (part 1) - SIGIL LOCATIONS, THE GAZEBO, OSCAR, CARRY
+--------------------------------------------------------------------------
+BLUE TOWER SIGIL PIECES - where the six are:
+  G1 Deep Caves
+  E6 Western Forest (probably the last one found)
+  D7 High Point
+  C6 Reflecting Pool
+  B4 Western Side
+  A1 Gazebo (underground)
+
+A1 THE GAZEBO: a pretty surface area like the other land around the Keep.
+Central feature: a wooden, 6-sided gazebo with roads leading up to it.
+(Roads around the Keep are still to be solved, later.)
+  - Also on the Keep grounds, maybe behind some brambles, in a treed-up but
+    accessible spot: a WELL. Look: "Dry, has never produced water."
+    (This is the dry well the ladder later comes up through - see below.)
+
+UNDER THE GAZEBO - OSCAR THE HIPPOGRIFF:
+  - The Keep's bottom floor (the Dungeon level) has a SECRET DOOR (to
+    decide how it's found and opened), big, almost double-door size.
+  - It opens on a large hallway that runs diagonally from the Keep's map
+    square to the Gazebo's (not shown on the world map).
+  - Under the Gazebo it's dark, with some stuff to clear away with Carry,
+    revealing a large room with a huge hexed creature: OSCAR THE
+    HIPPOGRIFF. He needs "a little extra" to un-hex and free (to decide).
+    He got trapped down there when the hex fell, and is so grateful.
+  - He gives a small treasure now, and will help the player later. Then he
+    leaves through the tunnel, up through the Keep and out (we see him
+    leave the screen, then he's gone, presumably outside; no full exit
+    animation needed).
+  - That leaves an odd bit of light coming through the ceiling in one part
+    of the room. Near the light: a GEAR PUZZLE. Five gears fell out of a
+    wall-mounted machine; put them back by size so they mesh and all fit.
+  - Then pull the lever by the puzzle: iron ladder rungs extend from the
+    wall and lead up and out through the dry well at the Gazebo. From then
+    on it's a two-way path to the underground.
+
+B4 WESTERN SIDE SIGIL PIECE:
+  - Once the Western Side's color is restored, three DEBRIS PILES appear,
+    each saying something like "It's hard to see what's inside this pile,
+    but something is here."
+  - Seeker on each reveals one of: a trinket for Fennel, copper ore, the
+    relic (sigil) piece. Given out in THAT order by how many piles the
+    player has searched (1st search = trinket, 2nd = copper ore, 3rd =
+    relic), not tied to a particular pile, so the player stays curious to
+    search all three.
+
+THE CARRY SPELL (recipe):
+  - Copper ore -> ground at the mortar and pestle into COPPER DUST.
+  - Carry = spider silk + copper dust + one feather each from a RED, a
+    BLUE and a YELLOW bird.
+  - Once assembled, it's applied to a ROPE from the Thistledown store.
+    No enchanting needed. The same rope can be re-used, or a new rope
+    bought and used.
+  - (Earlier note still stands: carrying doesn't slow you, but you can't
+    cast anything else until you set the thing down.)
+  - TO DECIDE: where the Thistledown birds go to nest. Feathers can be
+    picked up there, 5 of each color.
+
 THE BIG GOAL FOR THE THISTLEDOWN REGION (Todd, Nov 22) - THE BLUE TOWER
 -----------------------------------------------------------------------
 The player is coached to un-hex places and creatures and bring color back.
