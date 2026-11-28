@@ -539,6 +539,14 @@ B4 WESTERN SIDE SIGIL PIECE:
     relic), not tied to a particular pile, so the player stays curious to
     search all three.
 
+THE KEEP'S LOWER FLOOR (storerooms, above the Dungeon) and THE QUARRY GATE:
+  - The Copper Quarry gate (Western Side) is locked. Its KEY is in the
+    Keep, in the storerooms on the lower floor (not the Dungeon).
+  - The same storerooms hold the broken PICK and the broken ORE WAGON
+    (already described in "THE QUARRY, THE PICK, THE WAGON, AND FOX").
+  - Floors so far: upper floors / ground floor / lower floor (storerooms) /
+    Dungeon (with the secret door to the Gazebo tunnel).
+
 THE CARRY SPELL (recipe):
   - Copper ore -> ground at the mortar and pestle into COPPER DUST.
   - Carry = spider silk + copper dust + one feather each from a RED, a
