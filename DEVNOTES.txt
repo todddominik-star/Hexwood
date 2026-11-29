@@ -575,6 +575,17 @@ ANSWERS (Nov 28, Q&A):
   - YES to the SPELL SHELF in the hut (store ready spells, charges kept).
   - YES to the COPPER SAFETY NET (one more copper ore if the first Carry
     is wasted and the gate is still shut).
+  - OSCAR'S "LITTLE EXTRA": food. Find a RECIPE in the Keep's kitchen,
+    take it to Rosie the baker in Thistledown; she makes it with one more
+    ingredient from the land: a STRAWBERRY SHORTCAKE-type treat (water,
+    apples, honey, strawberries, flour/bread available). Un-hex Oscar, then
+    feed him the shortcake so he's fully awake.
+  - DUNGEON SECRET DOOR: cast Light, search the walls around the room, and
+    walk into an alcove that shimmers, telling you to cast Seeker there.
+  - FAIRY TREATS: reuse things you already give Fennel. No cookbook, no
+    big food-crafting system. Since 5 fairies each need a different treat,
+    use the renewable ones: honey, strawberry, inkberry, apple, berry tart,
+    turnover (dew, honeycake and the button are one-of-a-kind, Fennel's).
   - Thistledown logs: the sawmill doesn't want all three. Barnaby suggests
     carrying the extra one further south; it may have a use there (maybe a
     dam). Fennel always has a hint for this.
