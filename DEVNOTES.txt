@@ -554,6 +554,21 @@ OSCAR THE HIPPOGRIFF (adds to part 1): he gives the player a Blue Tower
 sigil piece, and explains the pieces and the tower, and that they're
 needed to travel north someday. That's where he is going.
 
+ANSWERS (Nov 28, Q&A):
+  - Western Side restore, in this order: MEND the tents, KINDLE the
+    campfire, then UN-HEX the fox. The order matters: the fire's warmth
+    rouses the fox. Then the debris piles appear.
+  - Feathers: Carry needs one PINK, one BLUE and one YELLOW feather (the
+    three Thistledown songbirds' colors). For now, find stray feathers in
+    Thistledown, since the birds fly around there. Nests come later: at
+    the edge of the Clay Swamp (invisible until the swamp is un-hexed),
+    and a second round in Tig's Hallow, close to town.
+  - Rockslide boulders: carried to the Clay Swamp as STEPPING STONES that
+    open access to a new spot.
+  - Thistledown logs: the sawmill doesn't want all three. Barnaby suggests
+    carrying the extra one further south; it may have a use there (maybe a
+    dam). Fennel always has a hint for this.
+
 TODD'S QUESTIONS (Nov 28) AND CLAUDE'S SUGGESTIONS (to confirm):
   - Storing spells: today there's no place to set a ready spell aside; the
     pouch holds 6 (9 with the bigger pouch). Suggestion: a SPELL SHELF in
