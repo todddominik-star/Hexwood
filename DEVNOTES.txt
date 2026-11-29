@@ -492,6 +492,88 @@ NEEDS DESIGN NEXT (Todd to journal):
     formula waiting yet.
 
 
+TODD'S NOTES, NOV 28 (part 2) - CARRY, QUARRIES, FAIRY GARDEN, OSCAR
+---------------------------------------------------------------------
+CARRY - TWO MODES when cast on a big thing (it's tied to a rope):
+  - MOVE: the hero walks around the screen carrying the thing.
+  - POSITION: the hero stands still and moves the thing up to 3 tiles away
+    with the same finger-touch steering, kept within bounds. A PLACE button
+    sets it down.
+  - One cast lasts for moving ONE item.
+  - Carry is cast over and over for many big items, so bird feathers need
+    a steady supply, in a few places on the map as we explore.
+
+THE COPPER QUARRY GATE:
+  - The key (from the Keep's storerooms) unlocks it, but the gate only
+    moves a little and sticks. The player can't push it. Fennel hints that
+    a new spell might help move large objects. Write then gives Carry.
+  - The first Carry uses the copper ore from the Western Side debris. With
+    only one casting, the player must not waste it on the Thistledown logs
+    or the rockslide; it has to go on the gate, to reach more copper.
+  - Casting it on the gate: the gate SWINGS open (it doesn't travel).
+    If MOVE: the hero backs up, the gate swings open, the rope falls off,
+    the spell ends. If POSITION: the gate swings from its hinge if the hero
+    isn't in the way, then the spell ends. If the hero is in the way, it
+    bumps them, isn't open yet, and there's no PLACE button, so it can't
+    be set down wrong. Or make it foolproof by guiding where to stand.
+  - Once open: the Copper Quarry. More copper ore -> more Carry spells, and
+    copper things in town. (Quarry layout and un-hexing: to decide.)
+
+THE MARBLE QUARRY:
+  - On the way: a puzzle that opens a keyhole. Solving it reveals an old
+    WOODEN KEY, too weak to turn. Fennel hints a copper key might work.
+    The smithy makes a COPPER KEY from the wooden model, for a fee.
+  - The marble quarry is a brighter, whiter screen (copper is red-brown).
+  - BRAMBLES block the way in and GROW BACK in about 10 seconds. Once cut,
+    the hero can walk through both ways, but heavy marble (on the cart or
+    by Carry) can't get through before they regrow.
+  - Someone coaches the player to build a MARBLE ARCH: set marble down
+    like a door frame, cast Mend to join it, then Carry to set the frame
+    over the brambles, which keeps them down for good. Not a puzzle, just a
+    step. (Arch, doorway, bridge or ramp: open.)
+
+THE FAIRY GARDEN AND THE FIVE FAIRIES:
+  - The magic screen to the Fairy Garden must be opened (the veil at the
+    Crossroads). Five hexed fairies there.
+  - Each is a basic un-hex. Once one is freed, the others fly away and
+    avoid the hero until that fairy's side quest is done.
+  - Each quest has two parts, delivered together: a FLOWER from the Keep's
+    CONSERVATORY and a FAIRY TREAT. Every fairy asks for a different flower
+    and treat ("but not one already delivered"); any order.
+  - Keep flowers can't be picked until the first fairy is un-hexed.
+    (Undecided: only one flower at a time, meaning 5 trips to the Keep?)
+  - When a quest is done, that fairy flies off toward the Keep, and the
+    hero can un-hex the next one. The five go to the Keep's conservatory
+    and nurse its flowers back to full health.
+  - Each thanks the hero and says the kindness won't be forgotten. Later,
+    each one helps the hero through a challenge.
+  - With all five done, the Fairy Garden opens fully, revealing the first
+    MAGIC WORKBENCH outside the hut.
+
+OSCAR THE HIPPOGRIFF (adds to part 1): he gives the player a Blue Tower
+sigil piece, and explains the pieces and the tower, and that they're
+needed to travel north someday. That's where he is going.
+
+TODD'S QUESTIONS (Nov 28) AND CLAUDE'S SUGGESTIONS (to confirm):
+  - Storing spells: today there's no place to set a ready spell aside; the
+    pouch holds 6 (9 with the bigger pouch). Suggestion: a SPELL SHELF in
+    the hut (and later one in the Keep) where ready spells can be put away
+    and taken back out, charges kept.
+  - The rockslide: suggestion: 3 big boulders = 3 Carry casts. Set them
+    aside to clear the road. Later uses: stepping stones across the river
+    or swamp, a base for the Gazebo's roads, or a dam that drains part of
+    the Clay Swamp.
+  - Wasting the first Carry: suggestion: a safety net. If the gate is still
+    shut and the player has no copper and no Carry, a little copper ore
+    turns up again (e.g. Fox has one piece, or a debris pile reveals one
+    more). Plus Fennel's hint points at the gate first.
+  - "Start over" with everything built: progress is saved as flags, so a
+    new game opens things only in the order the player does them, not
+    everything at once. Built areas wait behind their puzzles (bridge,
+    brambles, gates). Still to do: a full fresh-start playthrough once the
+    region is complete, checking nothing can be reached too early or done
+    out of order.
+
 TODD'S NOTES, NOV 28 (part 1) - SIGIL LOCATIONS, THE GAZEBO, OSCAR, CARRY
 --------------------------------------------------------------------------
 BLUE TOWER SIGIL PIECES - where the six are:
