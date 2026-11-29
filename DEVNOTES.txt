@@ -592,6 +592,31 @@ ANSWERS (Nov 28, Q&A):
     bits of glass dug up in the quarries; a nice cup from the Keep's
     kitchen; even a forestry book from the Keep that goes to Fox, not to
     Owl's library. Keep planting shiny barter items as we build.
+  - ROPE: TILLY's craft shop makes it from BARK or from BRAMBLES (cut
+    brambles can now be saved as bramble vines). One rope serves every
+    Carry; make a spare if wanted.
+  - KEEP STAIRS DOWN: need PLANKS (from the store/mill) AND Mend.
+  - KEEP LOWER FLOOR = 4 STOREROOMS, two on each side.
+      Room 1 (open now): gardening and landscape things. Any extra tool we
+        need can go here. Inside: a DOORKNOB.
+      Room 2 (same side): opened with the doorknob. Contents: not sure yet.
+      Rooms 3 and 4 (other side): something from rooms 1-2 unlocks one of
+        them. Contents still to plan.
+    Claude's placement for the next build (to confirm): broken PICK and the
+    doorknob in Room 1 (it's a garden/landscape tool); the broken WAGON and
+    the QUARRY KEY in Room 2. Rooms 3-4 stay locked for now.
+
+NEXT BUILD SCOPE (agreed Nov 28): Keep turned (door east) + furnishings;
+Symbols book and library shelf fixes; spell shelf in the hut; Western Side
+restore (Mend tents -> Kindle fire -> un-hex fox) + three debris piles
+(trinket, copper ore, first sigil piece as a stacking odd stone); Owl looks
+at odd stones; stray pink/blue/yellow feathers in Thistledown; rope at
+Tilly's; 6th Write = Carry (Move and Position); copper dust at the mortar;
+Keep stairs down (planks + Mend); storerooms 1-2 with pick, doorknob, wagon
+and key; quarry gate (key, sticks, Carry swings it open) + copper safety
+net. STOP at the open gate.
+NEXT FOR TODD TO DESIGN: the Copper Quarry layout and mining process;
+storerooms 3-4.
   - Thistledown logs: the sawmill doesn't want all three. Barnaby suggests
     carrying the extra one further south; it may have a use there (maybe a
     dam). Fennel always has a hint for this.
