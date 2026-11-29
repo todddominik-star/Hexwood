@@ -2,7 +2,7 @@
 // Object "act" functions run at play time and use the G helpers in game.js.
 'use strict';
 
-const VERSION = 'v10';
+const VERSION = 'v11';
 const VILLAGE_NAME = 'Thistledown';
 
 // ---------------------------------------------------------------- items
@@ -42,7 +42,19 @@ const ITEMS = {
   flour:      { name: 'Flour',         icon: '🌾', kind: 'ingredient', desc: 'Fine flour from Barnaby\'s mill.' },
   planks:     { name: 'Planks',        icon: '🪵', kind: 'ingredient', desc: 'Smooth planks, cut by Barnaby.' },
   nails:      { name: 'Nails',         icon: '📌', kind: 'ingredient', desc: 'A handful of Bruno\'s iron nails.' },
-  copper:     { name: 'Copper',        icon: '🟤', kind: 'ingredient', desc: 'Reddish metal from a far-off quarry.' },
+  copper:     { name: 'Copper Ore',    icon: '🟤', kind: 'ingredient', desc: 'A lump of reddish ore. Bruno can work it, or grind it at the mortar into Copper Dust.' },
+  copperdust: { name: 'Copper Dust',   icon: '🟫', kind: 'ingredient', desc: 'Copper ore ground fine. It tingles a little.' },
+  featherred:    { name: 'Red Feather',    icon: '🪶', kind: 'ingredient', desc: 'Dropped by the red songbird in Thistledown.' },
+  featherblue:   { name: 'Blue Feather',   icon: '🪶', kind: 'ingredient', desc: 'Dropped by the blue songbird in Thistledown.' },
+  featheryellow: { name: 'Yellow Feather', icon: '🪶', kind: 'ingredient', desc: 'Dropped by the yellow songbird in Thistledown.' },
+  rope:       { name: 'Rope',          icon: '🪢', kind: 'tool',       desc: 'Stout rope from Tilly\'s shop. A Carry charm is knotted into it; the rope itself is never used up.' },
+  bramble:    { name: 'Bramble Vines', icon: '🌿', kind: 'ingredient', desc: 'Long, tough vines saved from cut brambles. Tilly can twist them into rope.' },
+  bead:       { name: 'Blue Glass Bead', icon: '🔵', kind: 'trinket',  desc: 'A pretty glass bead from a pile of old junk. Fennel would love it.' },
+  oddstone:   { get name() { return G.flag('sigilKnown') ? 'Blue Tower Sigil Piece' : 'Odd Stone'; }, icon: '🔷', kind: 'curio',
+    get desc() { return G.flag('sigilKnown') ? 'A piece of the Blue Tower\'s broken sigil. Six together make a six-pointed star.' : 'A flat blue stone, cut like a diamond, with odd designs on it.'; } },
+  doorknob:   { name: 'Brass Doorknob', icon: '🟡', kind: 'tool',      desc: 'A doorknob from the Keep\'s storeroom. Some door must be missing it.' },
+  quarrykey:  { name: 'Quarry Key',    icon: '🗝️', kind: 'tool',       desc: 'A big iron key on a ring, tagged "COPPER QUARRY GATE".' },
+  pick:       { name: 'Pick',          icon: '⛏️', kind: 'tool',       desc: 'A miner\'s pick, mended good as new. For quarry work.' },
   shortcake:  { name: 'Strawberry Shortcake', icon: '🍰', kind: 'trinket', desc: 'Rosie\'s best. Light, sweet and piled with berries.' },
   jar:        { name: 'Glass Jar',     icon: '🫙', kind: 'tool',       desc: 'An empty jar with a cork. Good for collecting honey.' },
   paper:      { name: 'Paper',         icon: '📄', kind: 'ingredient', desc: 'Fresh sheets from Marigold\'s workshop.' },
@@ -67,16 +79,18 @@ const SPELL_ITEMS = {
   seekerorb:   { name: 'Seeker Orb',   icon: '🔮', shape: 'orb', page: 'seeker', charges: 3 },
   kindlecube:  { name: 'Kindle Cube',  icon: '🔥', shape: 'cube', page: 'kindle' },
   mendpowder:  { name: 'Mend Powder',  icon: '✨', shape: 'powder', page: 'mend' },
+  carryrope:   { name: 'Carry Rope',   icon: '🪢', shape: 'rope', page: 'carry' },
 };
 
 const SHAPES = {
   powder: 'Powder: works once',
   orb:    'Orb: has charges, recharge at the hut hearth',
   cube:   'Cube: a permanent enchantment on an object',
+  rope:   'Rope: moves one heavy thing, then the charm fades (the rope stays)',
 };
 
 // ---------------------------------------------------------------- spellbook pages
-const PAGE_ORDER = ['write', 'light', 'seeker', 'kindle', 'mend'];
+const PAGE_ORDER = ['write', 'light', 'seeker', 'kindle', 'mend', 'carry'];
 const PAGES = {
   write: {
     unknown: 'A spell for writing magic',
@@ -155,6 +169,25 @@ PAGES.mend = {
     'Each pinch is used up. Make one for every repair.',
   ],
 };
+PAGES.carry = {
+  unknown: 'A strong, knotted spell for heavy things',
+  name: 'Carry', shape: 'rope',
+  formula: [
+    '1 Copper Dust (grind Copper Ore at the mortar)',
+    '1 Spider Silk',
+    'A Red, a Blue and a Yellow Feather (the songbirds drop them)',
+    'A Rope (Tilly makes them). The rope is not used up.',
+    'Knot them together at the workbench. No fairy needed.',
+    'Cast it standing beside something big and heavy.',
+  ],
+  effects: [
+    'Lifts one heavy thing with the rope.',
+    'MOVE: you walk, and it comes along.',
+    'POSITION: you stand still and steer it, up to 3 steps away.',
+    'While you carry something, no other spell can be cast.',
+    'The charm fades after one thing. The rope stays.',
+  ],
+};
 // Effects discovered later, added to the book automatically.
 const LATE_EFFECTS = {
   lantern: { page: 'light', text: 'Kindles old lanterns when you stand close while it glows.' },
@@ -185,11 +218,15 @@ const RECIPES = [
   { id: 'machete',  station: 'smithy', req: () => G.flag('smithyLit') && !G.flag('macheteGot'), needs: { ironstone: 2, bark: 1, berrytart: 1 }, makes: 'machete', verb: 'Trade' },
   { id: 'nails',    station: 'smithy', req: () => G.flag('macheteGot'), needs: { ironstone: 1 }, makes: 'nails', n: 4, verb: 'Trade' },
   { id: 'band',     station: 'smithy', req: () => G.flag('macheteGot'), needs: { ironstone: 2, copper: 1 }, special: 'band', verb: 'Trade',
-    label: 'Orb rings (an orb holds 6 charges)', icon: '💍', note: 'Needs copper. Copper comes from a quarry out past the old keep. You can\'t get there yet.' },
+    label: 'Orb rings (an orb holds 6 charges)', icon: '💍', note: 'Needs copper ore.' },
   { id: 'paper',     station: 'paper', req: () => G.flag('paperLit'), needs: { bark: 2 }, makes: 'paper', n: 3, verb: 'Trade' },
   { id: 'ink',       station: 'paper', req: () => G.flag('paperLit'), needs: { inkberry: 3 }, makes: 'berryink', n: 2, verb: 'Trade' },
   { id: 'bind',      station: 'paper', req: () => G.flag('paperLit'), needs: { paper: 6, honey: 1, silk: 2 }, makes: 'blankbook', verb: 'Trade' },
   { id: 'jar',       station: 'crafts', req: () => G.flag('craftsOpen') && !G.has('jar'), needs: { apple: 2 }, makes: 'jar', verb: 'Trade' },
+  { id: 'cdust',  station: 'mortar', page: 'carry', needs: { copper: 1 }, makes: 'copperdust', verb: 'Grind' },
+  { id: 'carry',  station: 'bench',  page: 'carry', needs: { silk: 1, copperdust: 1, featherred: 1, featherblue: 1, featheryellow: 1, rope: 1 }, keep: ['rope'], spell: 'carryrope', verb: 'Knot' },
+  { id: 'rope',      station: 'crafts', req: () => G.flag('craftsOpen'), needs: { bark: 2 }, makes: 'rope', verb: 'Trade' },
+  { id: 'rope2',     station: 'crafts', req: () => G.flag('craftsOpen'), needs: { bramble: 3 }, makes: 'rope', verb: 'Trade' },
   { id: 'mendpaste', station: 'bench', page: 'mend', needs: { resin: 1, silk: 1 }, makes: 'paste', verb: 'Join' },
   { id: 'mend',      station: 'fairy', page: 'mend', needs: { paste: 1 }, spell: 'mendpowder', verb: 'Enchant' },
   { id: 'shortcake', station: 'bakery', req: () => G.flag('bakeryLit') && G.flag('millMended'), needs: { flour: 1, strawberry: 2 }, makes: 'shortcake', verb: 'Trade' },
@@ -431,7 +468,7 @@ function buildWestSide() {
   M.scatter(0.1);
   // a few wildflowers where the visitors' lawns were
   [[5, 9], [9, 3], [20, 10], [27, 3], [7, 19], [22, 19], [12, 17], [26, 17]].forEach(([x, y]) => M.set(x, y, ':'));
-  M.rect(29, 11, 31, 16, 'T'); M.rect(29, 12, 29, 15, ',');   // the quarry gate stands at x 29
+  M.rect(29, 11, 31, 16, 'T'); M.rect(29, 12, 29, 15, ','); M.rect(29, 13, 31, 14, '=');   // the quarry gate stands at x 29
   return M.done();
 }
 
@@ -492,24 +529,24 @@ function buildSunnyLane() {
 // east side, where brambles block the way, to reach the front courtyard.
 function buildKeepYard() {
   const W = 30, H = 24, M = blankMap(W, H, 97);
-  M.rect(15, 0, 15, 2, '='); M.rect(15, 2, 25, 2, '='); M.rect(25, 2, 25, 16, '='); M.rect(10, 16, 25, 16, '=');
-  M.rect(8, 13, 21, 19, ','); M.rect(14, 12, 15, 19, '=');      // front courtyard and the walk to the door
-  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
-    const nearPath = (Math.abs(x - 25) <= 1 && y >= 1 && y <= 17) || (y >= 1 && y <= 3 && x >= 14 && x <= 26) || (x >= 7 && x <= 22 && y >= 12 && y <= 20);
-    if (nearPath || (x >= 7 && x <= 22 && y >= 2 && y <= 12)) continue;
-    if (M.g[y][x] === ',' && M.R() < 0.55) M.set(x, y, M.R() < 0.4 ? 'P' : 'T');
-  }
-  // bramble wall across the east path
-  [[24, 7], [25, 7], [26, 7], [24, 8], [25, 8], [26, 8]].forEach(([x, y]) => M.set(x, y, 't'));
-  // the Keep's walls keep you from slipping past on the west
-  M.rect(1, 12, 6, 20, 'T'); M.rect(7, 20, 22, 21, 'h'); M.rect(23, 17, 28, 21, 'T');
-  M.rect(26, 13, 29, 15, ','); M.rect(26, 14, 29, 14, '=');   // east, to the Western Side
-  M.rect(6, 3, 7, 12, 'T'); M.rect(22, 3, 23, 12, 'T'); M.rect(27, 3, 28, 12, 'T');   // no slipping round the sides
+  const open = new Set();
+  const clear = (x0, y0, x1, y1, c) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { M.set(x, y, c || ','); open.add(x + ',' + y); } };
+  clear(2, 5, 16, 13);                       // the Keep stands here (its door faces east)
+  clear(17, 8, 25, 15);                      // courtyard in front of the door
+  clear(15, 0, 16, 3, '='); clear(15, 2, 21, 3, '=');   // in from Sunny Lane, bending right
+  clear(20, 2, 21, 15, '=');                 // down beside the Keep, always in view
+  clear(17, 10, 19, 11, '=');                // up to the door
+  clear(20, 14, 29, 15, '=');                // east to the Western Side
+  // the dense forest everywhere else
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (!open.has(x + ',' + y) && M.R() < 0.9) M.set(x, y, M.R() < 0.4 ? 'P' : 'T');
+  // the bramble wall on the way in
+  [[20, 5], [21, 5], [20, 6], [21, 6]].forEach(([x, y]) => M.set(x, y, 't'));
+  [[19, 4], [19, 5], [19, 6], [19, 7], [22, 4], [22, 5], [22, 6], [22, 7]].forEach(([x, y]) => M.set(x, y, 'P'));
   return M.done();
 }
 
-// B3 inside: the Keep's ground floor.
-const KEEP_MAP = [
+// B3 inside: the Keep's ground floor. Drawn door-south below, then turned a quarter (door east).
+const KEEP_MAP_SOUTH = [
   'SSSSSSSSSSSSSSSSSSSSSSSSSSSSSS',
   'S_________S_rrrrrr_S_________S',
   'S_________S_rrrrrr_S_________S',
@@ -528,6 +565,28 @@ const KEEP_MAP = [
   'S_________S__rrrr__S_________S',
   'S_________S__rrrr__S_________S',
   'SSSSSSSSSSSSSSDDSSSSSSSSSSSSSS',
+];
+const KEEP_MAP = (() => { const o = KEEP_MAP_SOUTH, W = o[0].length, H = o.length, r = [];
+  for (let y = 0; y < W; y++) { let row = ''; for (let x = 0; x < H; x++) row += o[x][W - 1 - y]; r.push(row); } return r; })();
+
+// The Keep's lower floor: four storerooms off a hall.
+const KEEPLOW_MAP = [
+  'SSSSSSSSSSSSSSSSSS',
+  'S_____S____S_____S',
+  'S_____S____S_____S',
+  'S__________S_____S',
+  'S_____S__________S',
+  'S_____S____S_____S',
+  'S_____S____S_____S',
+  'SSSSSSS____SSSSSSS',
+  'S_____S____S_____S',
+  'S_____S____S_____S',
+  'S__________S_____S',
+  'S_____S__________S',
+  'S_____S____S_____S',
+  'S_____S____S_____S',
+  'SSSSSSS____SSSSSSS',
+  'SSSSSSSSSSSSSSSSSS',
 ];
 
 // Willow Bend: the west bank, across the mended bridge. A pond with an island.
@@ -582,11 +641,12 @@ const ZONES = {
   westside: [{ id: 'westside', name: 'The Western Side', rect: [0, 0, 31, 21] }],
   swamp: [{ id: 'swamp', name: 'The Clay Swamp', rect: [0, 0, 31, 21] }],
   keep: [
-    { id: 'k_kitchen',  name: 'The Kitchen',  rect: [0, 0, 10, 8] },
-    { id: 'k_dining',   name: 'The Dining Room', rect: [0, 9, 10, 17] },
-    { id: 'k_ballroom', name: 'The Ballroom', rect: [19, 0, 29, 17] },
-    { id: 'k_lobby',    name: 'The Great Hall', rect: [11, 0, 18, 17] },
+    { id: 'k_kitchen',  name: 'The Kitchen',  rect: [0, 19, 8, 29] },
+    { id: 'k_dining',   name: 'The Dining Room', rect: [9, 19, 17, 29] },
+    { id: 'k_ballroom', name: 'The Ballroom', rect: [0, 0, 17, 10] },
+    { id: 'k_lobby',    name: 'The Great Hall', rect: [0, 11, 17, 18] },
   ],
+  keeplow: [{ id: 'keeplow', name: 'The Storerooms', rect: [0, 0, 17, 15] }],
   village: [
     { id: 'v_bakery', name: 'The Bakery',      rect: [8, 8, 13, 12] },
     { id: 'v_home1',  name: 'Bramble Cottage', rect: [14, 8, 18, 12] },
@@ -667,6 +727,7 @@ const OBJECTS = [
     act: () => !F('bookFound')
       ? { label: 'Look at the bureau', fn: () => G.openBureau() }
       : { label: 'Look', fn: () => G.say(['The bureau\'s drawer stands open and empty.']) } },
+  { id: 'spellshelf', map: 'hut', tx: 11, ty: 8, draw: 'spellshelf', act: () => ({ label: 'Spell shelf', fn: () => G.openShelf() }) },
   { id: 'cupboard', map: 'hut', tx: 1, ty: 8, draw: 'cupboard',
     act: () => !F('cakeTaken')
       ? { label: 'Open the cupboard', fn: () => { G.give('honeycake'); G.setFlag('cakeTaken'); G.say(['Not much here. A crumb of honeycake on a plate.']); } }
@@ -818,7 +879,7 @@ const OBJECTS = [
   { id: 'shelf3', map: 'library', tx: 1, ty: 5, tw: 2, draw: 'bookshelf', book: 'creatures',  act: () => G.shelfAct('creatures') },
   { id: 'shelf4', map: 'library', tx: 8, ty: 5, tw: 2, draw: 'bookshelf', book: 'moss',       act: () => G.shelfAct('moss') },
   { id: 'owldesk', map: 'library', tx: 4, ty: 2, tw: 3, draw: 'owldesk',
-    act: () => ({ label: 'Talk to Ambrose', fn: () => G.say(['AMBROSE: Hoo! Welcome, welcome. You opened my door, and the hex simply... let go. I am in your debt.',
+    act: () => G.has('oddstone') && !F('owlSaw' + Math.min(3, G.count('oddstone'))) ? { label: 'Show Ambrose the odd stone', fn: () => G.owlStone() } : ({ label: 'Talk to Ambrose', fn: () => G.say(['AMBROSE: Hoo! Welcome, welcome. You opened my door, and the hex simply... let go. I am in your debt.',
       'AMBROSE: These four shelves are all that\'s left of a fine collection. Read whatever you like. Just put the books back.',
       'AMBROSE: And if you ever find something strange out there, bring it to me. I can\'t tell you if it\'s magical. That\'s Fennel\'s gift. But I can usually tell you what it was for.']) }) },
   { id: 'lrug', map: 'library', tx: 3, ty: 4, tw: 5, th: 2, solid: false, layer: 'floor', draw: 'rug', act: () => null },
@@ -832,14 +893,23 @@ const OBJECTS = [
   // ---------- the Western Side (gray for now: what the tents give is still to be decided)
   { id: 'wrockslide', map: 'westside', tx: 14, ty: 1, tw: 4, th: 2, draw: 'rockslide',
     act: () => ({ label: 'Look at the rockslide', fn: () => G.say(['The other side of the rockslide that blocks the Crossroads. The road north is buried under boulders.']) }) },
-  ...[[4, 3, 0], [9, 6, 1], [20, 3, 2], [25, 7, 0], [5, 17, 1], [22, 17, 3]].map(([tx, ty, v], i) => ({ id: 'tent' + i, map: 'westside', tx, ty, tw: 3, th: 2, draw: 'tent', v,
-    act: () => ({ label: 'Look at the tent', fn: () => G.say([['A visitors\' tent, its striped canvas torn and gray. One pole still stands.', 'This tent has fallen in completely. Something lumpy is under the canvas.', 'A big pavilion tent, once grand. The flag on top hangs in gray rags.', 'A small tent, pegged down tight. The flap is laced shut from the inside.'][v], '(Todd and Claude are still deciding what the tents hold.)']) }) })),
-  { id: 'firering', map: 'westside', tx: 12, ty: 9, draw: 'firering', act: () => ({ label: 'Look at the fire ring', fn: () => G.say(['A ring of blackened stones. The ashes are cold and gray, and very, very old.']) }) },
+  ...[[4, 3, 0], [9, 6, 1], [20, 3, 2], [25, 7, 4], [5, 17, 5], [22, 17, 3]].map(([tx, ty, v], i) => ({ id: 'tent' + i, map: 'westside', tx, ty, tw: 3, th: 2, draw: 'tent', v,
+    mend: [0, 1, 3].includes(i) ? 'tentM' + i : undefined,
+    act: () => [0, 1, 3].includes(i) && F('tentM' + i) ? { label: 'Look at the tent', fn: () => G.say(['Mended, pegged out, and snug. It looks ready for visitors again.']) }
+      : ({ label: 'Look at the tent', fn: () => G.say([['A visitors\' tent, its striped canvas torn right down the side. One pole still stands.', 'This tent has fallen in completely. The poles are snapped and the canvas is in a heap.', 'A big pavilion tent, once grand. The flag on top hangs in gray rags.', 'A small tent, pegged down tight. The flap is laced shut from the inside.', 'A striped tent with a long rip in the roof.', 'A little tent, still standing. Inside: a rolled-up blanket and a cold lantern.'][v]].concat([0, 1, 3].includes(i) ? ['It could be fixed, with the right magic.'] : [])) }) })),
+  { id: 'firering', map: 'westside', tx: 12, ty: 9, draw: 'firering', kindle: 'westFire', kindleReady: () => G.tentsMended(),
+    act: () => F('westFire') ? { label: 'Warm your hands', fn: () => G.say(['The campfire crackles away, and the whole camp feels lived in again.']) }
+      : { label: 'Look at the fire ring', fn: () => G.say(G.tentsMended() ? ['A ring of blackened stones. With the tents mended, the camp only needs a fire that never goes out.'] : ['A ring of blackened stones. The ashes are cold and gray, and very, very old.', 'Nobody would light a fire here with the tents in such a state.']) } },
   { id: 'banner', map: 'westside', tx: 18, ty: 9, draw: 'banner', act: () => ({ label: 'Look at the banner pole', fn: () => G.say(['A tall pole with a faded banner. You can just make out the Keep\'s crest: a tower over a wave.']) }) },
   { id: 'wcrate1', map: 'westside', tx: 8, ty: 9, draw: 'crate', act: () => ({ label: 'Look at the crate', fn: () => G.say(['An old travel crate, nailed shut. Stenciled on the side: "FOR THE GAMES".']) }) },
   { id: 'wcrate2', map: 'westside', tx: 26, ty: 10, draw: 'crate', act: () => ({ label: 'Look at the crate', fn: () => G.say(['A crate full of gray, crumbly hay.']) }) },
-  { id: 'fox', map: 'westside', tx: 11, ty: 18, draw: 'fox', act: () => ({ label: 'Look at the fox', fn: () => G.say(['A gray fox, curled up asleep in front of a tent, nose tucked under its tail.', 'Its hex feels different from the others: tangled up with the tents somehow. Your un-hex doesn\'t take. Not yet.']) }) },
-  { id: 'quarrygate', map: 'westside', tx: 29, ty: 12, th: 4, draw: 'quarrygate', act: () => ({ label: 'Look at the gate', fn: () => G.say(['A heavy timber gate, chained shut and grown over with hexed ivy. A sign: "COPPER QUARRY - KEEP OUT".']) }) },
+  { id: 'fox', map: 'westside', tx: 11, ty: 18, draw: 'fox', act: () => G.foxAct() },
+  ...[[3, 9], [15, 6], [27, 15]].map(([tx, ty], i) => ({ id: 'pile' + i, map: 'westside', tx, ty, draw: 'debris', seekable: true, vis: () => F('foxFree') && !F('pileDug' + i),
+    act: () => S.revealed['pile' + i] ? { label: 'Dig into the pile', fn: () => G.digPile(i) } : { label: 'Look at the pile', fn: () => G.say(['A heap of old junk: broken poles, torn canvas, rusty pegs. It\'s hard to see what\'s inside this pile, but something is here.']) } })),
+  { id: 'quarrygate', map: 'westside', tx: 29, ty: 12, th: 4, draw: 'quarrygate', vis: () => !F('gateOpen'), carry: 'gate', act: () => G.gateAct() },
+  { id: 'quarrygateopen', map: 'westside', tx: 25, ty: 12, tw: 5, solid: false, draw: 'quarrygateopen', vis: () => F('gateOpen'), act: () => null },
+  { id: 'quarryroad', map: 'westside', tx: 31, ty: 13, th: 2, draw: 'none', vis: () => F('gateOpen'),
+    act: () => ({ label: 'Look down the road', fn: () => G.say(['The old quarry road winds away east between the rocks, toward the Copper Quarry.', '(The Copper Quarry comes in the next version.)']) }) },
   // ---------- the Clay Swamp
   { id: 'claypit', map: 'swamp', tx: 22, ty: 13, tw: 4, th: 3, draw: 'claypit', act: () => ({ label: 'Look at the clay pit', fn: () => G.say(['A wide pit of thick, sticky clay, reddish even under the hex. Old shovel marks line the sides.', 'Perfect for bricks or pots... but you\'d need a proper way to dig it out.']) }) },
   { id: 'swampstone', map: 'swamp', tx: 4, ty: 11, draw: 'swampstone', act: () => ({ label: 'Look at the stone post', fn: () => G.say(['A mossy stone post, half sunk in the mud. Carved on it: an arrow pointing east, and one word: TIN.']) }) },
@@ -854,6 +924,11 @@ const OBJECTS = [
     act: () => ({ label: 'Look at the rockslide', fn: () => G.say(['Boulders have tumbled across the south road toward the quarries. Far too heavy to move by hand.', 'If only there were a way to make heavy things light...']) }) },
   { id: 'xwell', map: 'crossroads', tx: 22, ty: 5, draw: 'well',
     act: () => ({ label: 'Look in the well', fn: () => G.say(['An old travellers\' well. Someone has scratched four arrows into the stone rim: north, east, south and west.']) }) },
+  ...[['red', 'v_red'], ['blue', 'v_blue'], ['yellow', 'v_yellow']].map(([c, bird], i) => ({ id: 'feather' + c, map: 'village', tx: [12, 24, 29][i], ty: [16, 9, 21][i], solid: false, draw: 'pickup', icon: '🪶',
+    vis: () => S.freed[bird] && G.count('feather' + c) < 1,
+    act: () => ({ label: 'Pick up the feather', fn: () => { G.give('feather' + c); G.say([`A ${c} feather, dropped by the ${c} songbird. They shed them all the time.`]); } }) })),
+  { id: 'xwisp', map: 'crossroads', tx: 23, ty: 7, solid: false, draw: 'pickup', icon: '💫', secret: true, vis: () => !F('xWisp'),
+    act: () => ({ label: 'Take the feather', fn: () => { G.give('wisp'); G.setFlag('xWisp'); G.say(['A Wisp Feather, caught in the cracks of the old well\'s stones.']); } }) },
   // ---------- Sunny Lane: the hedgehogs' stash (after the hedgehog chain)
   { id: 'hstash', map: 'sunnylane', tx: 4, ty: 9, solid: false, layer: 'floor', draw: 'mound', vis: () => F('chainHedge') && !F('hstashDug'),
     act: () => ({ label: 'Look at the fresh dirt', fn: () => { G.setFlag('hstashDug'); G.give('tbutton'); G.curio('tbutton'); G.give('honey', 1); G.say(['The hedgehogs have dug a neat little hole. At the bottom: a silver coat button, stamped with a curly "T"... and a honeycomb they\'ve politely left for you.']); } }) },
@@ -867,33 +942,57 @@ const OBJECTS = [
   { id: 'lamp4', map: 'sunnylane', tx: 17, ty: 17, draw: 'lamppost', act: () => null },
   { id: 'locket', map: 'sunnylane', tx: 11, ty: 5, solid: false, draw: 'pickup', icon: '📿', secret: true, vis: () => !F('locketTaken'),
     act: () => ({ label: 'Pick up the locket', fn: () => { G.give('locket'); G.setFlag('locketTaken'); G.curio('locket'); } }) },
-  // ---------- the Keep grounds
-  { id: 'keepx', map: 'keepyard', tx: 8, ty: 3, tw: 14, th: 9, draw: 'keepx',
-    act: () => F('keepOpen') ? { label: 'Enter the Keep', fn: () => G.goMap('keep', 15, 16.3) }
+  // ---------- the Keep grounds (door faces east)
+  { id: 'keepx', map: 'keepyard', tx: 2, ty: 5, tw: 15, th: 9, draw: 'keepx', act: () => null },
+  { id: 'keepdoor', map: 'keepyard', tx: 16, ty: 10, th: 2, solid: false, draw: 'none',
+    act: () => F('keepOpen') ? { label: 'Enter the Keep', fn: () => G.goMap('keep', 16.2, 15) }
       : { label: 'Look at the great door', fn: () => G.say(['The Keep\'s great door is sealed by a ring of gray light. Set into it are four empty slots, numbered I, II, III and IV.', 'Each slot can turn to show a symbol.'], () => G.openSeal()) } },
-  { id: 'statue1', map: 'keepyard', tx: 9, ty: 14, draw: 'statue', sym: 'knot', num: 'II', act: () => G.statueAct('statue1') },
-  { id: 'statue2', map: 'keepyard', tx: 20, ty: 14, draw: 'statue', sym: 'branch', num: 'IV', act: () => G.statueAct('statue2') },
-  { id: 'statue3', map: 'keepyard', tx: 9, ty: 18, draw: 'statue', sym: 'wave', num: 'I', act: () => G.statueAct('statue3') },
-  { id: 'statue4', map: 'keepyard', tx: 20, ty: 18, draw: 'statue', sym: 'moon', num: 'III', act: () => G.statueAct('statue4') },
-  // ---------- inside the Keep
-  { id: 'kdoor', map: 'keep', tx: 14, ty: 17, tw: 2, layer: 'wall', draw: 'ldoor', act: () => ({ label: 'Go outside', fn: () => G.goMap('keepyard', 15, 13.4) }) },
-  { id: 'kstairsup', map: 'keep', tx: 15, ty: 1, tw: 3, th: 4, solid: false, layer: 'floor', draw: 'kstairs', up: true,
+  { id: 'statue1', map: 'keepyard', tx: 18, ty: 8, draw: 'statue', sym: 'knot', num: 'II', act: () => G.statueAct('statue1') },
+  { id: 'statue2', map: 'keepyard', tx: 24, ty: 9, draw: 'statue', sym: 'branch', num: 'IV', act: () => G.statueAct('statue2') },
+  { id: 'statue3', map: 'keepyard', tx: 18, ty: 13, draw: 'statue', sym: 'wave', num: 'I', act: () => G.statueAct('statue3') },
+  { id: 'statue4', map: 'keepyard', tx: 24, ty: 12, draw: 'statue', sym: 'moon', num: 'III', act: () => G.statueAct('statue4') },
+  // ---------- inside the Keep (door on the east wall)
+  { id: 'kdoor', map: 'keep', tx: 17, ty: 14, th: 2, layer: 'wall', draw: 'ldoor', act: () => ({ label: 'Go outside', fn: () => G.goMap('keepyard', 17.7, 11) }) },
+  { id: 'kstairsup', map: 'keep', tx: 1, ty: 12, tw: 4, th: 3, solid: false, layer: 'floor', draw: 'kstairs', up: true,
     act: () => ({ label: '⬆ Stairs up', fn: () => G.say(F('keepAwake') ? ['The gray light on the stairs has thinned to a faint shimmer... but it still won\'t let you pass.', '(The upper floors come in a later version.)'] : ['A curtain of gray light hangs across the stairs going up. It hums, and won\'t let you pass.']) }) },
-  { id: 'kstairsdown', map: 'keep', tx: 12, ty: 1, tw: 3, th: 4, solid: false, layer: 'floor', draw: 'kstairs', up: false,
-    act: () => ({ label: '⬇ Stairs down', fn: () => G.say(['The stairs down disappear into deep darkness. A cold draft rises from below, and an iron grate is locked across the steps.', '(The lower floors come in a later version.)']) }) },
-  { id: 'khearth', map: 'keep', tx: 3, ty: 1, tw: 3, draw: 'khearth', kindle: 'keepHearth',
+  { id: 'kstairsdown', map: 'keep', tx: 1, ty: 15, tw: 4, th: 3, solid: false, layer: 'floor', draw: 'kstairs', up: false, mend: 'stairsMended', mendReady: () => F('stairsPlanked'),
+    act: () => G.stairsDownAct() },
+  { id: 'khearth', map: 'keep', tx: 1, ty: 20, tw: 3, draw: 'khearth', kindle: 'keepHearth',
     act: () => F('keepHearth') ? (G.has('mossnote') ? { label: 'Warm your hands', fn: () => G.say(['The great kitchen hearth burns steady and warm.']) } : { label: 'Look at the mantel', fn: () => { G.give('mossnote'); G.say(['In the warm light, you notice a folded note tucked behind a jar on the mantel. It\'s written in a spidery, careful hand.', '"If you are reading this, the hex has held. I have gone up, toward the roof, to see where it came from. The stairs will not let just anyone pass. Light, warmth and music woke the hall for me... I hope they do for you. - M."', 'Old Moss!']); G.keepCheck(); } })
       : { label: 'Look at the hearth', fn: () => G.say(['A huge kitchen hearth, cold for years. Pots hang over gray ashes.', 'It would take a fire that never goes out to warm this room again.']) } },
-  { id: 'ktable', map: 'keep', tx: 2, ty: 11, tw: 7, th: 2, draw: 'ktable', act: () => F('chandLit') && !F('gobletTaken') ? { label: 'Pick up the goblet', fn: () => { G.give('goblet'); G.setFlag('gobletTaken'); G.curio('goblet'); } } : null },
-  { id: 'chandelier', map: 'keep', tx: 5, ty: 14, solid: false, layer: 'normal', draw: 'chandelier',
+  { id: 'kcupboard', map: 'keep', tx: 5, ty: 20, tw: 3, draw: 'kcupboard', act: () => ({ label: 'Look in the cupboards', fn: () => G.say(['Tall cupboards full of plates, bowls and copper pots, all stacked neat as you please.']) }) },
+  { id: 'kcounter', map: 'keep', tx: 1, ty: 23, th: 4, draw: 'kcounter', act: () => ({ label: 'Look at the counter', fn: () => G.say(['A long counter worn smooth by years of chopping. A row of herb jars, long since dried out.']) }) },
+  { id: 'kisland', map: 'keep', tx: 4, ty: 24, tw: 3, th: 2, draw: 'kisland', act: () => ({ label: 'Look at the work table', fn: () => G.say(['A big work table in the middle of the kitchen, dusted with very, very old flour. Someone rolled out a lot of pastry here once.']) }) },
+  { id: 'ktable', map: 'keep', tx: 11, ty: 21, tw: 2, th: 7, draw: 'ktable', act: () => F('chandLit') && !F('gobletTaken') ? { label: 'Pick up the goblet', fn: () => { G.give('goblet'); G.setFlag('gobletTaken'); G.curio('goblet'); } } : null },
+  { id: 'chandelier', map: 'keep', tx: 14, ty: 24, solid: false, layer: 'normal', draw: 'chandelier',
     act: () => F('chandLit') ? null : G.lightActive() ? { label: 'Hold your light up', fn: () => G.lightChandelier() }
       : { label: 'Look up', fn: () => G.say(['A great iron chandelier hangs over the dining table, its candles gray and cold.', 'The room is too dim to see much. Some light might help.']) } },
-  { id: 'musicbox', map: 'keep', tx: 24, ty: 7, draw: 'musicbox', mend: 'musicMended',
+  { id: 'musicbox', map: 'keep', tx: 8, ty: 5, draw: 'musicbox', mend: 'musicMended',
     act: () => F('musicMended') ? (F('ballWisp') ? { label: 'Listen', fn: () => G.say(['The little music box tinkles its waltz, over and over.']) } : null)
       : { label: 'Look at the music box', fn: () => G.say(['On a pedestal in the middle of the ballroom sits a silver music box. Its lid is cracked and its key is bent.', 'The whole ballroom seems to be holding its breath, waiting for a song.']) } },
-  { id: 'ballwisp', map: 'keep', tx: 24, ty: 10, solid: false, draw: 'pickup', icon: '💫', vis: () => F('musicMended') && !F('ballWisp'),
+  { id: 'ballwisp', map: 'keep', tx: 11, ty: 6, solid: false, draw: 'pickup', icon: '💫', vis: () => F('musicMended') && !F('ballWisp'),
     act: () => ({ label: 'Take the feather', fn: () => { G.give('wisp'); G.setFlag('ballWisp'); G.say(['A Wisp Feather, left drifting in the middle of the dance floor.']); } }) },
-
+  { id: 'kbar', map: 'keep', tx: 1, ty: 2, th: 5, draw: 'kbar', act: () => ({ label: 'Look at the bar', fn: () => G.say(['A little counter at the end of the ballroom, with dusty glasses upside down on a cloth. Someone once poured drinks here for the dancers.']) }) },
+  ...[[3, 1, 'chair'], [4, 1, 'endtable'], [5, 1, 'chair'], [10, 1, 'chair'], [11, 1, 'endtable'], [12, 1, 'chair'], [14, 1, 'chair'], [15, 1, 'endtable'], [16, 1, 'chair'],
+      [3, 9, 'chair'], [4, 9, 'endtable'], [5, 9, 'chair'], [15, 9, 'chair'], [16, 9, 'endtable']].map(([tx, ty, k], i) => ({ id: 'kball' + i, map: 'keep', tx, ty, draw: k, act: () => null })),
+  // ---------- the Keep's lower floor: storerooms
+  { id: 'lstairs', map: 'keeplow', tx: 7, ty: 1, tw: 4, th: 2, solid: false, layer: 'floor', draw: 'kstairs', up: true, act: () => ({ label: '⬆ Back upstairs', fn: () => G.goMap('keep', 5.4, 16.2) }) },
+  { id: 'garden1', map: 'keeplow', tx: 1, ty: 1, tw: 3, draw: 'gardenstuff', act: () => ({ label: 'Look at the garden tools', fn: () => G.say(['Rakes, hoes, a watering can with no bottom, stacks of clay pots, sacks of something that was once seed. Whoever kept the Keep\'s gardens kept them here.']) }) },
+  { id: 'brokenpick', map: 'keeplow', tx: 4, ty: 5, draw: 'pickx', mend: 'pickMended',
+    act: () => F('pickMended') ? (F('pickTaken') ? null : { label: 'Take the pick', fn: () => { G.give('pick'); G.setFlag('pickTaken'); G.say(['You heft the mended pick. Good and solid. Just right for quarry work.']); } })
+      : { label: 'Look at the pick', fn: () => G.say(['A miner\'s pick, its handle split right through and its head loose. It\'s too good to throw away... if only it could be fixed.']) } },
+  { id: 'doorknob', map: 'keeplow', tx: 2, ty: 4, solid: false, draw: 'pickup', icon: '🟡', vis: () => !F('knobTaken'),
+    act: () => ({ label: 'Pick up the doorknob', fn: () => { G.give('doorknob'); G.setFlag('knobTaken'); G.say(['A brass doorknob, rolling loose in the corner. It must have come off a door somewhere.']); } }) },
+  { id: 'lowwisp', map: 'keeplow', tx: 1, ty: 6, solid: false, draw: 'pickup', icon: '💫', secret: true, vis: () => !F('lowWisp'),
+    act: () => ({ label: 'Take the feather', fn: () => { G.give('wisp'); G.setFlag('lowWisp'); G.say(['A Wisp Feather, tucked behind the flowerpots where nobody would look!']); } }) },
+  { id: 'sdoor2', map: 'keeplow', tx: 6, ty: 10, layer: 'normal', draw: 'sdoor', vis: () => !F('room2Open'),
+    act: () => G.has('doorknob') ? { label: 'Fit the doorknob', fn: () => { G.take('doorknob'); G.setFlag('room2Open'); rebuildSolids(); G.say(['The brass knob fits the bare spindle perfectly. You turn it, and the door swings open with a long, low creak.']); } }
+      : { label: 'Look at the door', fn: () => G.say(['A storeroom door with no handle, just a bare square spindle where a knob should be.']) } },
+  { id: 'sdoor3', map: 'keeplow', tx: 11, ty: 4, layer: 'normal', draw: 'sdoor', act: () => ({ label: 'Look at the door', fn: () => G.say(['A heavy storeroom door, locked tight. (This room comes in a later version.)']) }) },
+  { id: 'sdoor4', map: 'keeplow', tx: 11, ty: 11, layer: 'normal', draw: 'sdoor', act: () => ({ label: 'Look at the door', fn: () => G.say(['A storeroom door, barred from the other side. (This room comes in a later version.)']) }) },
+  { id: 'wagon', map: 'keeplow', tx: 1, ty: 9, tw: 3, th: 2, draw: 'wagon', act: () => ({ label: 'Look at the wagon', fn: () => G.say(['An ore wagon with three wheel posts: one steering wheel up front, two behind. One back wheel is cracked, the other is missing altogether, and only the front wheel is still on.', 'The axles are dry as bone and the side boards are split. It will need grease, a wheel, and a plank or two before it rolls anywhere.']) }) },
+  { id: 'quarrykey', map: 'keeplow', tx: 4, ty: 12, solid: false, draw: 'pickup', icon: '🗝️', vis: () => !F('qkeyTaken'),
+    act: () => ({ label: 'Take the key', fn: () => { G.give('quarrykey'); G.setFlag('qkeyTaken'); G.say(['A big iron key hangs from a nail, with a wooden tag: "COPPER QUARRY GATE".']); } }) },
   // secrets (need the Seeker Orb)
   { id: 'moonpebble', map: 'out', tx: 28, ty: 5, solid: false, draw: 'pickup', icon: '🌙', secret: true, vis: () => !F('pebbleTaken'),
     act: () => ({ label: 'Pick up the pebble', fn: () => { G.give('moonpebble'); G.setFlag('pebbleTaken'); G.curio('moonpebble'); G.setZone('stones', 0); } }) },
@@ -975,7 +1074,7 @@ const CLUES = {
 // ---------------------------------------------------------------- library books
 // Symbols are small SVG drawings (meanings to be discovered later).
 const SYM = {
-  knot:   '<path d="M50 18c18 0 22 26 4 34s-34-6-26-22 34-6 34 14-26 28-36 12 4-38 24-38z" fill="none" stroke="#5b4fb6" stroke-width="5"/><circle cx="50" cy="50" r="38" fill="none" stroke="#5b4fb6" stroke-width="4"/>',
+  knot:   '<circle cx="50" cy="50" r="38" fill="none" stroke="#5b4fb6" stroke-width="5"/><circle cx="50" cy="37" r="19" fill="none" stroke="#5b4fb6" stroke-width="5"/><circle cx="61.3" cy="56.5" r="19" fill="none" stroke="#5b4fb6" stroke-width="5"/><circle cx="38.7" cy="56.5" r="19" fill="none" stroke="#5b4fb6" stroke-width="5"/>',
   eye:    '<circle cx="50" cy="40" r="16" fill="none" stroke="#2d7aa0" stroke-width="5"/><line x1="50" y1="56" x2="50" y2="86" stroke="#2d7aa0" stroke-width="5"/><line x1="38" y1="74" x2="62" y2="74" stroke="#2d7aa0" stroke-width="4"/>',
   wave:   '<path d="M14 40q12-14 24 0t24 0t24 0M14 58q12-14 24 0t24 0t24 0M14 76q12-14 24 0t24 0t24 0" fill="none" stroke="#3a8a8a" stroke-width="5"/>',
   spiral: '<path d="M50 50m0-4a4 4 0 1 1-4 4a10 10 0 1 1 10 10a18 18 0 1 1-18-18a26 26 0 1 1 26 26" fill="none" stroke="#a0566b" stroke-width="5"/>',
@@ -996,7 +1095,7 @@ const page = (title, art, text) => `<h3 style="text-align:center">${title}</h3>$
 const BOOKS = {
   symbols: { title: 'Symbols', pages: () => [
     page('Symbols of the Land', '', 'Marks carved and painted all over this land, long before the hex. Some of them we have seen. What they mean is still a mystery. This book will fill in as more is learned.'),
-    page('The Looping Knot', svg(SYM.knot), 'Three loops that never end, inside a circle. Carved into the rune stone outside Old Moss\'s hut. <i>Meaning: unknown. Fennel seems to like it.</i>'),
+    page('The Looping Knot', svg(SYM.knot), 'Three looping rings that never end, inside a circle. Carved into the rune stone outside Old Moss\'s hut. <i>Meaning: unknown. Fennel seems to like it.</i>'),
     page('The Watching Stone', svg(SYM.eye), 'A ring above a standing line. Found on the Old Stones in the forest. <i>Meaning: unknown.</i>'),
     page('Three Waves', svg(SYM.wave), 'Three rippling lines. <i>Where it is found: not yet seen. Meaning: unknown.</i>'),
     page('The Unwinding', svg(SYM.spiral), 'A spiral opening outward. <i>Where it is found: not yet seen. Meaning: unknown.</i>'),

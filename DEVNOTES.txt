@@ -5,7 +5,7 @@ Todd: add your own notes anywhere (the TODD'S NOTES section at the bottom is
 a good spot), commit, and Claude will read them at the start of the next chat.
 
 Started: Nov 12, 2026
-Current version: v10 (Nov 19, 2026)
+Current version: v11 (Nov 29, 2026)
 Play link (once GitHub Pages is on): https://todddominik-star.github.io/Hexwood/
 
 
@@ -490,6 +490,66 @@ NEEDS DESIGN NEXT (Todd to journal):
   - Clothier, Crafting Supplies, two cottages.
   - The 6th Write: the spare Wisp Feather from the frogs' island has no
     formula waiting yet.
+
+
+v11 CHANGES (Nov 29)
+--------------------
+THE KEEP, TURNED: its great door now faces EAST, on a gatehouse at the
+east end. The road from Sunny Lane comes in and bends right, runs down
+beside the Keep past the brambles, and the courtyard with the four statues
+sits in front of the door. You're always in view walking in. Inside, the
+ground floor is turned to match: enter from the east into the Great Hall,
+Ballroom to the north (right), Dining Room south (left), Kitchen further
+back on the left. Stairs at the far west end: up on the right, down on the
+left. Furnished: kitchen cupboards, herb counter, big work table; ballroom
+chairs and little tables along both walls, and a bar at the far end.
+
+THE STAIRS DOWN: lay 2 planks (Barnaby's mill) on the broken steps, then
+Mend Powder. Down to THE STOREROOMS:
+  Room 1 (open): garden tools, a broken PICK (Mend it, then take it),
+    a loose brass DOORKNOB, and a hidden Wisp Feather (Seeker).
+  Room 2: its door has no knob. Fit the doorknob. Inside: the broken
+    ORE WAGON (look only for now) and the QUARRY KEY on a nail.
+  Rooms 3 and 4: locked (later).
+
+THE WESTERN SIDE, RESTORED: Mend the three broken tents (torn, collapsed,
+ripped), then Kindle the fire ring (it won't take until the tents are
+fixed), then un-hex the FOX (only once the fire is lit). Color returns.
+The fox gives a Wisp Feather and points at three JUNK PILES. Seeker shows
+what's in each; dig in. In order of digging: a Blue Glass Bead (a Fennel
+treat), COPPER ORE, then an ODD STONE (the first Blue Tower sigil piece;
+stacks; Ambrose notices it, and recognizes the set at three).
+  Copper safety net: if the gate is still shut and you've lost all your
+  copper (ore, dust, and Carry Rope), Fox finds you another lump.
+  Fox talks about collecting shiny things (trading: later).
+
+CARRY (the 6th Write): Copper Dust (grind Copper Ore at the mortar) +
+Spider Silk + a Red, a Blue and a Yellow Feather + a Rope, knotted at the
+workbench. No fairy. The rope is NOT used up.
+  - Feathers: stray ones lie in Thistledown near each songbird's perch once
+    that bird is freed; a new one turns up whenever you have none.
+    (The third bird is red, not pink.) Nests: later (swamp edge, Tig's Hallow).
+  - Rope: Tilly trades one for 2 bark or 3 bramble vines. Cutting brambles
+    now saves bramble vines (up to 6).
+  - Cast near something heavy: choose MOVE or POSITION. While carrying,
+    no other spell can be cast. "Let go" cancels and keeps the charm.
+  - THE QUARRY GATE: the key unlocks it, it opens a hand's width and sticks.
+    MOVE: back away west and the gate swings open behind you. POSITION:
+    stand clear and steer it open with your finger; if you're standing in
+    its swing, it bonks you and stops (let go, step aside, cast again).
+    Then the rope falls off, the charm is spent, and the road east lies
+    open. STOP: the Copper Quarry is next.
+  - Logs and the rockslide: the rope can't lift them yet (charm not used).
+
+MORE WISP FEATHERS: the fox, storeroom 1 (Seeker), and the Crossroads
+well (Seeker).
+
+SPELL SHELF in the hut (bottom right corner): put ready spells away and
+take them back, charges kept.
+
+FIXES: the Symbols book's Looping Knot now matches the rune stone by the
+hut (three rings in a circle). Library shelves no longer flicker when you
+walk through the doorway's column.
 
 
 TODD'S NOTES, NOV 28 (part 2) - CARRY, QUARRIES, FAIRY GARDEN, OSCAR
@@ -978,6 +1038,9 @@ SESSION LOG
             chain. Carry: no slowdown, blocks other spells while held.
 2026-11-22  Design talk: Blue Tower goal, six sigil pieces, no-dead-end
             rule for Fennel, quarry/pick/wagon/Fox plan, Keep turn.
+2026-11-28  Big design talk (sigil pieces, Gazebo, Oscar, Carry, quarries,
+ /29        Fairy Garden). v11 built: Keep turned, storerooms, Western Side
+            restored, Carry, quarry gate, spell shelf.
 
 
 TODD'S NOTES

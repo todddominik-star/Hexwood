@@ -43,6 +43,7 @@ addMap('keepyard', buildKeepYard());
 addMap('keep', KEEP_MAP);
 addMap('westside', buildWestSide());
 addMap('swamp', buildClaySwamp());
+addMap('keeplow', KEEPLOW_MAP);
 
 // ================================================================ state
 const SAVE_KEY = 'hexwood_save_v1';  // v2 keeps the same save slot
@@ -100,7 +101,7 @@ const G = {
   goMap(map, x, y) {
     startFade(() => { S.map = map; S.px = x; S.py = y; curZone = null; if (!OUTDOOR.includes(map)) { S.fairyOut = false; fairyRT = null; } else if (fairyRT) { fairyRT = { x: x - 0.8, y: y - 0.8 }; }
       if (!S.visited[map]) { S.visited[map] = true; if (map === 'village') setTimeout(() => notice(`🏘️ Welcome to ${VILLAGE_NAME}. Every house is gray and hexed... but you can help.`), 1200);
-        if (map === 'westside' || map === 'swamp') setTimeout(() => notice('🚧 This area is still being designed. Walk around and look, but it can\'t be restored yet.'), 1200); } spawnCreatures(); save(); });
+        if (map === 'swamp') setTimeout(() => notice('🚧 This area is still being designed. Walk around and look, but it can\'t be restored yet.'), 1200); } spawnCreatures(); save(); });
   },
   freeFairy() {
     G.setFlag('fairyFree');
@@ -134,9 +135,57 @@ const G = {
   },
   burstAt(x, y, c) { burst(x, y, c, 24); },
   // how many of a gathered thing you can carry; the leather satchel doubles it
-  cap(k) { const base = { apple: 4, strawberry: 4, ironstone: 4, bark: 3, fungus: 4, resin: 3, silk: 3, honey: 2 }[k] || 3; return base * (G.flag('bigSatchel') ? 2 : 1); },
+  cap(k) { const base = { apple: 4, strawberry: 4, ironstone: 4, bark: 3, fungus: 4, resin: 3, silk: 3, honey: 2, bramble: 6 }[k] || 3; return base * (G.flag('bigSatchel') ? 2 : 1); },
   openPuzzle(k) { openPuzzle(k); },
   openSignpost() { openSignpost(); },
+  tentsMended() { return [0, 1, 3].every(i => G.flag('tentM' + i)); },
+  stairsDownAct() {
+    if (G.flag('stairsMended')) return { label: '⬇ Stairs down', fn: () => G.goMap('keeplow', 9, 3.6) };
+    if (G.flag('stairsPlanked')) return { label: 'Look at the stairs', fn: () => G.say(['New planks laid over the broken steps... but they wobble and slide. They need a little magic to hold.']) };
+    if (G.count('planks') >= 2) return { label: 'Lay planks on the steps', fn: () => { G.take('planks', 2); G.setFlag('stairsPlanked'); G.say(['You lay two planks over the rotted steps. Better... but they wobble and slide underfoot.', 'They need something to bind them in place.']); } };
+    return { label: '⬇ Look down the stairs', fn: () => G.say(['The stairs down are broken. Several steps have rotted clean through, and it\'s a long drop into the dark.', 'A couple of planks would cover the gap, if something could hold them in place.']) };
+  },
+  foxAct() {
+    if (G.flag('foxFree')) return { label: 'Talk to Fox', fn: () => {
+      const dug = [0, 1, 2].filter(i => G.flag('pileDug' + i)).length;
+      const noCopper = !G.has('copper') && !G.has('copperdust') && !S.pouch.some(p => p.type === 'carryrope') && !S.shelf.some(p => p.type === 'carryrope');
+      if (!G.flag('gateOpen') && dug >= 2 && noCopper) { G.give('copper'); G.say(['FOX: Lost your copper? Hmm. Here, I found another lump by the tents. Shiny, but not MY kind of shiny.', 'FOX: Don\'t waste it, now. That quarry gate won\'t open itself.']); return; }
+      G.say(['FOX: The fire\'s still warm. That\'s all I ask.', 'FOX: Well, that and shiny things. If you ever find pretty pebbles, bits of colored glass, a nice cup... bring them by. I collect. We could trade.', '(Trading with Fox comes in a later version.)']);
+    } };
+    if (!G.flag('westFire')) return { label: 'Look at the fox', fn: () => G.say(['A gray fox, curled up asleep in front of a tent, nose tucked under its tail. It shivers in its sleep.', 'Its hex feels tangled up with this cold, broken camp. Your un-hex just slides off.']) };
+    if (!G.flag('unhexKnown')) return { label: 'Look at the fox', fn: () => G.say(['The fox stirs in the fire\'s warmth, but the hex still holds it.']) };
+    return { label: 'Un-hex the fox', fn: () => G.freeFox() };
+  },
+  freeFox() {
+    S.flags.foxFree = true; G.setZone('westside', 0); rebuildSolids(); save();
+    burst(11.5, 18.5, '#fff6c8', 30); burst(11.5, 18.5, '#d9b8ff', 16); sparkleSound(); chime(4);
+    G.give('wisp');
+    say(['The campfire\'s warmth reaches the fox. It stretches, yawns hugely... and the hex slides off it like snow off a roof.', 'Color floods across the camp: striped canvas, green grass, the bright banner snapping in the breeze.',
+      'FOX: Mmm. Warm at last. You did all this? Fixed the tents, lit the fire? Well. I owe you one.', 'FOX: Here. I found this feather in my tent. It glows. Shiny, but not MY kind of shiny.', '💫 You got a Wisp Feather!',
+      'FOX: And those junk piles around the camp... something\'s buried in them. I can smell it, but I can\'t see it.']);
+  },
+  digPile(i) {
+    const n = [0, 1, 2].filter(k => G.flag('pileDug' + k)).length;
+    S.flags['pileDug' + i] = true; rebuildSolids(); burst(objPos('pile' + i).x, objPos('pile' + i).y, '#fff3b0', 20); blip(900); save();
+    if (n === 0) { G.give('bead'); G.say(['You dig through broken poles and rotten canvas... and find a blue glass bead, bright as a drop of sky.', 'Fennel would love this.']); }
+    else if (n === 1) { G.give('copper'); G.say(['Under the junk, something heavy and reddish: a lump of copper ore!', 'Bruno could work it. Or it could be ground at the mortar.']); }
+    else { G.give('oddstone'); G.curio('oddstone'); G.say(['At the very bottom: a flat blue stone, cut like a diamond, with odd designs on its face.', 'It feels important somehow, though you couldn\'t say why.']); }
+  },
+  gateAct() {
+    if (!G.flag('gateUnlocked')) {
+      if (G.has('quarrykey')) return { label: 'Unlock the gate', fn: () => { G.take('quarrykey'); G.setFlag('gateUnlocked'); blip(400); G.say(['The big key turns with a clunk, and the chain rattles to the ground.', 'You heave on the gate... it grinds open a hand\'s width and sticks fast. It\'s far too heavy to push.']); } };
+      return { label: 'Look at the gate', fn: () => G.say(['A heavy timber gate, chained and padlocked, grown over with hexed ivy. A sign: "COPPER QUARRY - KEEP OUT".', 'There must be a key somewhere.']) };
+    }
+    return { label: 'Look at the gate', fn: () => G.say(['Unlocked, but stuck fast after one hand\'s width. Far too heavy to move by hand.', 'Something that lifts heavy things might do it.']) };
+  },
+  owlStone() {
+    const n = Math.min(3, G.count('oddstone'));
+    S.flags['owlSaw' + n] = true; save();
+    if (n >= 3) { S.flags.sigilKnown = true; save(); G.say(['AMBROSE: Three of them now! Hold them... there. You see? The edges match, and the lines run right across from one to the next.', 'AMBROSE: These aren\'t stones at all. They\'re pieces of a sigil: a six-pointed star, the old mark of the Blue Tower. Find all six and it can be made whole again.', '🔷 Your odd stones are Blue Tower Sigil Pieces!']); return; }
+    G.say(n === 1 ? ['AMBROSE: Hoo! Let me see that... A blue stone, cut as neat as a gem. And these lines stop at its edges, as if they were meant to keep going.', 'AMBROSE: I\'ve never seen its like. If you find more of these, bring them to me.']
+      : ['AMBROSE: Another one! Same blue, same lines... and these two edges almost seem to fit. Almost. Find one more and I may be able to tell you what they are.']);
+  },
+  openShelf() { openShelf(); },
   openSeal() { openSeal(); },
   statueAct(id) {
     const o = OBJECTS.find(o => o.id === id);
@@ -145,7 +194,7 @@ const G = {
     return { label: 'Look at the statue', fn: () => G.say([`The statue holds a stone tablet with a symbol on it, and the numeral ${o.num}.`]) };
   },
   lightChandelier() {
-    S.flags.chandLit = true; chime(3); burst(5.5, 13.5, '#ffe9a8', 36); G.setZone('k_dining', 0); save();
+    S.flags.chandLit = true; chime(3); burst(14.5, 24, '#ffe9a8', 36); G.setZone('k_dining', 0); save();
     G.say(['You raise your light toward the chandelier. One by one, its candles catch, until the whole dining room glows.', 'Something gleams on the long table.']);
     G.keepCheck();
   },
@@ -203,7 +252,7 @@ const G = {
 };
 
 // ================================================================ zones
-function allZones() { return [].concat(ZONES.hut, ZONES.cellar, ZONES.out, ZONES.road, ZONES.village, ZONES.westbank, ZONES.library, ZONES.crossroads, ZONES.sunnylane, ZONES.keepyard, ZONES.keep, ZONES.westside, ZONES.swamp); }
+function allZones() { return [].concat(ZONES.hut, ZONES.cellar, ZONES.out, ZONES.road, ZONES.village, ZONES.westbank, ZONES.library, ZONES.crossroads, ZONES.sunnylane, ZONES.keepyard, ZONES.keep, ZONES.westside, ZONES.swamp, ZONES.keeplow); }
 function zoneAt(map, x, y) {
   const list = ZONES[map];
   for (const z of list) { const r = z.rect; if (x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]) return z; }
@@ -548,6 +597,8 @@ function useSpell(i) {
   if (!item) return;
   const def = SPELL_ITEMS[item.type];
   closePanel();
+  if (carrying) { say(['You can\'t cast anything else while you\'re carrying something. Let go first.']); return; }
+  if (item.type === 'carryrope') return castCarry(i);
   if (item.type === 'writepowder') return castWrite(i);
   if (item.charges <= 0) { say([`Your ${def.name} is dark. Recharge it at the hut hearth.`]); return; }
   if (item.type === 'lightorb') {
@@ -566,7 +617,9 @@ function useSpell(i) {
     mendThing(target);
     if (revealPage('mend')) setTimeout(() => learned('mend'), 1500);
   } else if (item.type === 'kindlecube') {
-    const target = MAPS[S.map].objs.find(o => o.kindle && !G.flag(o.kindle) && Math.hypot(S.px - clamp(S.px, o.tx, o.tx + o.tw), S.py - clamp(S.py, o.ty, o.ty + o.th)) < 1.4);
+    const notReady = MAPS[S.map].objs.find(o => o.kindle && !G.flag(o.kindle) && o.kindleReady && !o.kindleReady() && Math.hypot(S.px - clamp(S.px, o.tx, o.tx + o.tw), S.py - clamp(S.py, o.ty, o.ty + o.th)) < 1.4);
+    if (notReady) { say(['The cube stays cool in your hand. The camp is too broken for a fire to stay lit here. Fix the tents first.']); return; }
+    const target = MAPS[S.map].objs.find(o => o.kindle && !G.flag(o.kindle) && (!o.kindleReady || o.kindleReady()) && Math.hypot(S.px - clamp(S.px, o.tx, o.tx + o.tw), S.py - clamp(S.py, o.ty, o.ty + o.th)) < 1.4);
     if (!target) { say(['You turn the warm cube over in your hand. Nothing nearby wants to burn forever.', '(Stand right beside something that needs a fire, then cast it.)']); return; }
     S.pouch.splice(i, 1);
     kindleBuilding(target);
@@ -575,6 +628,70 @@ function useSpell(i) {
     item.charges--; seeker = { t: 0 }; blip(600);
     save();
   }
+}
+// ---------------------------------------------------------------- Carry (one heavy thing per charm; the rope stays)
+let carrying = null;
+const GATE = { hx: 29.5, hy: 12.05, len: 3.9 };
+function gateEnd(a) { const t = a * Math.PI / 2; return { x: GATE.hx - Math.sin(t) * GATE.len, y: GATE.hy + Math.cos(t) * GATE.len }; }
+function segDist(px, py, ax, ay, bx, by) { const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy; const k = clamp(((px - ax) * dx + (py - ay) * dy) / l, 0, 1); return Math.hypot(px - ax - dx * k, py - ay - dy * k); }
+function castCarry(i) {
+  const near = (o) => Math.hypot(S.px - clamp(S.px, o.tx, o.tx + o.tw), S.py - clamp(S.py, o.ty, o.ty + o.th));
+  const objs = MAPS[S.map].objs.filter(o => objVisible(o));
+  const target = objs.find(o => o.carry && near(o) < 4.2);   // a rope's length: up to about 3 steps away
+  if (!target) {
+    const heavy = objs.find(o => ['rockslide', 'wrockslide', 'fallen'].includes(o.id) && near(o) < 1.6);
+    say(heavy ? ['You loop the rope around it and pull... It\'s wedged in far too tight to lift yet.', '(Moving these comes in a later version. Your Carry Rope is still in your Pouch.)'] : ['You hold the knotted rope. There\'s nothing big and heavy right beside you.', '(Stand right next to something heavy, then cast it.)']);
+    return;
+  }
+  if (target.carry === 'gate' && !G.flag('gateUnlocked')) { say(['You loop the rope around the gate... but it\'s still chained and locked. Unlock it first.']); return; }
+  choice('The rope tightens around the gate. How do you want to move it?', ['🚶 Move: walk, and it comes along', '🎯 Position: stand still and steer it', 'Never mind'], k => {
+    if (k > 1) return;
+    carrying = { item: S.pouch[i], target, mode: k ? 'position' : 'move', a: 0.06, bumped: false, sx: S.px };
+    showCarryBar();
+    toast(k ? '🎯 Steer with your finger (or arrow keys) to swing the gate open. Mind you don\'t stand in its way!' : '🚶 Walk backward, away from the gate, to pull it open.', 5000);
+  });
+}
+function showCarryBar() {
+  let b = document.getElementById('carrybar');
+  if (!b) {
+    b = document.createElement('div'); b.id = 'carrybar';
+    b.innerHTML = '<span id="carrytxt"></span><button id="carrylet">Let go</button>';
+    document.body.appendChild(b);
+    b.querySelector('#carrylet').addEventListener('click', e => { e.stopPropagation(); letGo(); });
+  }
+  b.querySelector('#carrytxt').textContent = carrying.mode === 'move' ? '🪢 Carry: Move' : '🪢 Carry: Position';
+  b.style.display = 'flex';
+}
+function hideCarryBar() { const b = document.getElementById('carrybar'); if (b) b.style.display = 'none'; }
+function letGo() { if (!carrying) return; carrying = null; hideCarryBar(); toast('You let go. The charm is still in your rope.'); }
+function updateCarry(dt) {
+  const c = carrying;
+  if (S.map !== c.target.map) { letGo(); return; }
+  if (c.mode === 'move') {
+    const want = clamp((Math.min(c.sx, 28.9) - S.px) / 4, 0, 1);
+    if (want > c.a) c.a = Math.min(want, c.a + dt * 1.4);
+  } else {
+    const [mx, my] = moveInput();
+    const push = clamp(-mx - my, -1, 1);
+    let na = clamp(c.a + push * dt * 0.55, 0.04, 1);
+    if (na > c.a) {
+      const e = gateEnd(na);
+      if (segDist(S.px, S.py, GATE.hx, GATE.hy, e.x, e.y) < 0.55) {
+        na = c.a;
+        if (!c.bumped) { c.bumped = true; blip(180); toast('Bonk! The gate swings right into you. Let go, step out of its way, and cast again.', 5000); }
+      }
+    }
+    c.a = na;
+  }
+  if (c.a >= 0.97) finishGate();
+}
+function finishGate() {
+  const c = carrying; carrying = null; hideCarryBar();
+  const idx = S.pouch.indexOf(c.item); if (idx >= 0) S.pouch.splice(idx, 1);
+  S.flags.gateOpen = true; rebuildSolids(); save();
+  chime(4); burst(27.5, 13, '#ffe9c8', 40);
+  say(['The great gate swings wide with a long, deep groan... and the rope slips off, its charm spent.', 'The road to the Copper Quarry lies open.']);
+  if (revealPage('carry')) setTimeout(() => learned('carry'), 1500);
 }
 function kindleBuilding(o) {
   S.flags[o.kindle] = true; rebuildSolids(); save();
@@ -588,6 +705,8 @@ function kindleBuilding(o) {
     G.setZone('k_kitchen', 0);
     say(['The cube tumbles into the great hearth and the old logs roar to life. Warmth floods the kitchen, and the gray drains out of the copper pots.']);
     G.keepCheck();
+  } else if (o.id === 'firering') {
+    say(['The cube drops into the ring of stones, and a bright campfire leaps up. It settles into a steady, endless crackle.', 'Warmth rolls across the camp... and the sleeping fox\'s ears twitch.']);
   } else if (o.id === 'paper') {
     G.setZone('v_paper', 0); spawnCreatures();
     say(['The cube settles into the little drying stove, and warm, dry air rolls through the workshop. The limp sheets on the racks crisp up at once.',
@@ -613,6 +732,13 @@ function mendThing(o) {
     G.setZone('v_leather', 0); spawnCreatures();
     say(['The powder sparkles across the cracked window and the broken door. Glass knits back together, the hinge straightens, and the hex fades away.',
       'A raccoon in a tidy waistcoat strolls up, sniffing. RUFUS: Ah. My shop. Splendid. I work in mushroom leather, if you can find me some tinder fungus.']);
+  } else if (o.id.startsWith('tent')) {
+    say(['The powder drifts over the canvas. Rips knit closed, snapped poles straighten, and the tent pulls itself up tall and taut.'].concat(G.tentsMended() ? ['All the tents are standing again. The camp only needs a fire to feel like home.'] : []));
+  } else if (o.id === 'kstairsdown') {
+    G.setZone('keeplow', 0);
+    say(['The powder sinks into the new planks and they knit into the old steps, solid as stone.', 'The way down is open.']);
+  } else if (o.id === 'brokenpick') {
+    say(['The split handle seals itself and the iron head tightens with a click. A fine pick, good as new.']);
   } else if (o.id === 'fountain') {
     G.setZone('sunnylane', 0);
     say(['The powder sinks into the crack and the stone knits together. With a gurgle, water bubbles up and splashes into the basin.', 'Sunny Lane brightens all at once, as if it remembered what sunshine felt like. Something glints in the clear water.']);
@@ -660,7 +786,7 @@ function castWrite(i) {
 function finishSeeker() {
   const found = [];
   MAPS[S.map].objs.forEach(o => {
-    if (!o.secret || S.revealed[o.id]) return;
+    if (!(o.secret || o.seekable) || S.revealed[o.id]) return;
     if (o.vis && !o.vis()) return;
     const d = Math.hypot(o.tx + 0.5 - S.px, o.ty + 0.5 - S.py);
     if (d <= 3.6) { S.revealed[o.id] = true; found.push(o); burst(o.tx + 0.5, o.ty + 0.5, '#bfe9ff', 26); }
@@ -680,7 +806,7 @@ function finishSeeker() {
 }
 
 // ================================================================ Fennel
-const TREATS = ['honeycake', 'dew', 'button', 'honey', 'strawberry', 'inkberry', 'apple', 'berrytart', 'turnover'];
+const TREATS = ['honeycake', 'dew', 'button', 'bead', 'honey', 'strawberry', 'inkberry', 'apple', 'berrytart', 'turnover'];
 function treatsHeld() { return TREATS.filter(k => G.has(k)); }
 function objPos(id) { const o = OBJECTS.find(o => o.id === id); return { map: o.map, x: o.tx + o.tw / 2, y: o.ty + o.th / 2 }; }
 function fennelPos() {
@@ -877,7 +1003,7 @@ function smartHint() {
   if (F('leatherMended') && !F('bigPouch') && G.count('fungus') < 3) T.push({ map: 'road', x: 5.5, y: 4.5, text: 'Rufus needs tinder fungus. Shelf mushrooms grow on the dead trees.' });
   if (F('frogsSang') && (!F('islandWisp') || !F('pearlTaken'))) at('islandwisp', 'The frogs\' clue... lily pads in the pond. Hop across to the island!');
   // never point at places you can't reach yet
-  const reachable = (m) => m === null || (m !== 'westbank' || F('bridgeMended')) && (m !== 'keep' || F('keepOpen')) && (!['crossroads', 'sunnylane', 'keepyard', 'westside', 'swamp'].includes(m) || S.visited[m]);
+  const reachable = (m) => m === null || (m !== 'westbank' || F('bridgeMended')) && (m !== 'keep' || F('keepOpen')) && (m !== 'keeplow' || F('stairsMended')) && (!['crossroads', 'sunnylane', 'keepyard', 'westside', 'swamp'].includes(m) || S.visited[m]);
   for (let i = T.length - 1; i >= 0; i--) if (!reachable(T[i].map)) T.splice(i, 1);
   if (S.visited.village && !F('libOpen')) at('library', 'The Owl\'s Library door has a picture puzzle on it. Swap the little squares until the picture is whole.');
   if (S.visited.village && !F('craftsDoor')) at('crafts', 'The craft shop\'s lock is a puzzle of rings and rods. Turn the tiles until every line connects.');
@@ -892,13 +1018,42 @@ function smartHint() {
   if (S.visited.keepyard && !F('keepOpen')) {
     const left = ['statue1', 'statue2', 'statue3', 'statue4'].filter(id => !S.statues[id]);
     if (left.length) { if (has('machete')) at(left[0], 'Those statues in front of the Keep are hiding something under all those vines.'); }
-    else at('keepx', 'The statues each hold a symbol and a number. The door has four numbered slots...');
-    if (!S.visited.keepfront) T.push({ map: 'keepyard', x: 25.5, y: 7.5, text: 'The way round to the Keep\'s front door is blocked by brambles on the east side.' });
+    else at('keepdoor', 'The statues each hold a symbol and a number. The door has four numbered slots...');
+    if (!S.visited.keepfront) T.push({ map: 'keepyard', x: 20.5, y: 4.5, text: 'The way to the Keep\'s door is blocked by brambles.' });
   }
   if (F('keepOpen') && !F('keepAwake')) {
     if (!F('keepHearth')) at('khearth', 'That kitchen hearth in the Keep needs a fire that never goes out.');
     if (!F('chandLit')) at('chandelier', 'The Keep\'s dining room is so dim. Bring some light!');
     if (!F('musicMended')) at('musicbox', 'The ballroom\'s music box is broken. Could Mend fix it?');
+  }
+  if (S.visited.westside && !F('foxFree')) {
+    const torn = [0, 1, 3].filter(i => !F('tentM' + i));
+    if (torn.length) at('tent' + torn[0], 'The tents on the Western Side are torn and fallen down. Mend Powder could fix them, one pinch each.');
+    else if (!F('westFire')) at('firering', 'The camp is mended, but it\'s so cold! That fire ring needs a fire that never goes out.');
+    else if (F('unhexKnown')) at('fox', 'The campfire is warm now. That sleepy fox might wake up if you un-hex it!');
+  }
+  if (F('foxFree')) { const pl = [0, 1, 2].filter(i => !F('pileDug' + i)); if (pl.length) at('pile' + pl[0], S.revealed['pile' + pl[0]] ? 'Dig into that junk pile. Something is in there!' : 'Those junk piles at the camp hide something. A Seeker Orb would show you.'); }
+  if (F('keepAwake') && !F('stairsMended')) at('kstairsdown', F('stairsPlanked') ? 'The new planks on the Keep\'s stairs need Mend Powder to hold.' : 'The Keep\'s stairs down are broken. Two planks would cover the gap. Barnaby trades planks at the mill.');
+  if (F('stairsMended')) {
+    if (!F('knobTaken')) at('doorknob', 'Something is rolling around on the floor of the first storeroom downstairs.');
+    else if (!F('room2Open')) at('sdoor2', 'That storeroom door is missing its knob. You have one!');
+    else if (!F('qkeyTaken')) at('quarrykey', 'There\'s a key hanging in the second storeroom.');
+    if (!F('pickMended')) at('brokenpick', 'That broken pick in the storeroom could be mended. You\'ll want it for the quarry someday.');
+    else if (!F('pickTaken')) at('brokenpick', 'Don\'t forget the mended pick!');
+  }
+  if (has('quarrykey') && !F('gateUnlocked')) at('quarrygate', 'That key says COPPER QUARRY GATE. The gate is on the east side of the Western Side.');
+  if (F('gateUnlocked') && !F('gateOpen')) {
+    if (!pg.carry) now('That quarry gate is far too heavy to push. Maybe a new spell could move big, heavy things... Cast Write with a Wisp Feather!');
+    else if (S.pouch.some(p => p.type === 'carryrope') || S.shelf.some(p => p.type === 'carryrope')) at('quarrygate', 'Stand beside the quarry gate and cast your Carry Rope. Don\'t use it on anything else! Copper is scarce until that gate is open.');
+    else {
+      pri = true;
+      if (!has('rope')) at('crafts', 'Carry needs a rope. Tilly makes them from bark or bramble vines.');
+      if (!has('copperdust')) { if (has('copper')) at('mortar', 'Grind the copper ore at the mortar into copper dust.'); else if (F('foxFree')) at('fox', 'You need copper ore for Carry. Ask the fox. Foxes notice everything.'); }
+      ['red', 'blue', 'yellow'].forEach(c => { if (!has('feather' + c)) at('feather' + c, `Carry needs a ${c} feather. The ${c} songbird in Thistledown drops them.`); });
+      if (!has('silk')) now('Carry needs spider silk. Look for old webs on dead branches.');
+      if (['rope', 'copperdust', 'silk', 'featherred', 'featherblue', 'featheryellow'].every(k => has(k))) at('bench', 'You have everything for Carry. Knot it together at the workbench.');
+      pri = false;
+    }
   }
   if (!T.length) return ['FENNEL: Explore! Watch for shimmers and glows. Something is always hiding.', 'FENNEL: And bring me treats from your travels. Kindness makes my magic stronger.'];
   const fp = fennelPos();
@@ -990,7 +1145,7 @@ function findActs() {
         : opts.length === 1 ? { label: opts[0][0], fn: opts[0][1] }
         : { label: 'Gather from the dead tree', fn: () => choice('A long-dead tree. Dry bark, and shelf mushrooms in the cracks.', opts.map(o => o[0]).concat(['Never mind']), i => { if (i < opts.length) opts[i][1](); }) };
     }
-    else a = G.has('machete') ? { label: 'Cut the thicket', fn: () => { S.cut[key] = true; burst(tx + 0.5, ty + 0.5, '#9ad370', 20); blip(500); save(); } }
+    else a = G.has('machete') ? { label: 'Cut the thicket', fn: () => { S.cut[key] = true; if (G.count('bramble') < G.cap('bramble')) { G.give('bramble'); toast('🌿 You save a length of bramble vine.'); } burst(tx + 0.5, ty + 0.5, '#9ad370', 20); blip(500); save(); } }
       : { label: 'Look at the thicket', fn: () => say(['A thorny tangle of brambles. You\'d need a sharp blade to get through.']) };
     out.push({ d, a, x: tx, y: ty - (c !== 't' ? 0.6 : 0), w: 1, h: c !== 't' ? 1.6 : 1, id: key });
   }
@@ -1191,7 +1346,7 @@ function openStation(st, backTo) {
   list.forEach(r => {
     const ok = Object.keys(r.needs).every(k => G.has(k, r.needs[k]));
     const out = r.special ? { icon: r.icon, name: r.label } : r.makes ? { icon: ITEMS[r.makes].icon, name: ITEMS[r.makes].name + (r.n ? ' ×' + r.n : '') } : SPELL_ITEMS[r.spell];
-    const known = r.spell ? (S.pages[r.page].cast ? out.name : ({ orb: 'an unknown orb', powder: 'an unknown powder', cube: 'an unknown cube' }[out.shape])) : out.name;
+    const known = r.spell ? (S.pages[r.page].cast ? out.name : ({ orb: 'an unknown orb', powder: 'an unknown powder', cube: 'an unknown cube', rope: 'an unknown rope charm' }[out.shape])) : out.name;
     html += `<div class="recipe"><div class="out">${out.icon} ${r.verb} → ${known}</div><div class="needs">` +
       Object.keys(r.needs).map(k => `<span class="${G.has(k, r.needs[k]) ? 'have' : 'miss'}">${ITEMS[k].icon} ${ITEMS[k].name} ${G.count(k)}/${r.needs[k]}</span>`).join('') + '</div>';
     // shortcut: missing a ground ingredient that you can grind right next door
@@ -1243,7 +1398,7 @@ function make(id, backTo) {
     });
     return;
   }
-  Object.keys(r.needs).forEach(k => G.take(k, r.needs[k]));
+  Object.keys(r.needs).forEach(k => { if (!(r.keep || []).includes(k)) G.take(k, r.needs[k]); });
   if (r.station === 'fairy') S.favor--;
   if (S.map === 'hut') burst(S.px, S.py - 0.5, '#fff3b0', 12);
   if (r.makes === 'machete') { G.give('machete'); S.flags.macheteGot = true; save(); closePanel(); chime(3); say(['Bruno hammers, quenches, and polishes. He hands you a fine machete with a bark-wrapped grip.', 'BRUNO: For vines and brambles. Not fingers.', '(You can cut thickets, vines and weeds now.)']); return; }
@@ -1264,7 +1419,7 @@ function make(id, backTo) {
   const d = SPELL_ITEMS[r.spell];
   S.pouch.push({ type: r.spell, charges: d.charges || 1 });
   chime(2); save();
-  const nm = S.pages[r.page].cast ? d.name : ({ orb: 'an unknown orb', powder: 'an unknown powder', cube: 'an unknown cube' }[d.shape]);
+  const nm = S.pages[r.page].cast ? d.name : ({ orb: 'an unknown orb', powder: 'an unknown powder', cube: 'an unknown cube', rope: 'an unknown rope charm' }[d.shape]);
   say(r.station === 'fairy'
     ? ['Fennel circles it three times, trailing fairy dust. It begins to glow from the inside.', `${d.icon} You put ${nm} in your Spell Pouch.`]
     : [`You work everything together on the bench into ${nm}.`, `${d.icon} It goes into your Spell Pouch. Open the Pouch to cast it.`]);
@@ -1428,6 +1583,18 @@ function drawPuzzle() {
   }
 }
 
+function drawGate(hx, hy, a, g, chained) {
+  ctx.save(); ctx.translate(hx, hy); ctx.rotate(a * Math.PI / 2);
+  const L = GATE.len * TS, W = TS * 0.62;
+  ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(-W / 2 + 4, 6, W, L);
+  for (let i = 0; i < 6; i++) { ctx.fillStyle = C(i % 2 ? '#7a543b' : '#8a6448', g); ctx.fillRect(-W / 2, i * L / 6 + 2, W, L / 6 - 3); }
+  ctx.fillStyle = C('#5f412d', g); ctx.fillRect(-W / 2, 0, 5, L); ctx.fillRect(W / 2 - 5, 0, 5, L);
+  ctx.strokeStyle = C('#5f412d', g); ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-W / 2, 4); ctx.lineTo(W / 2, L - 4); ctx.stroke();
+  if (chained) { ctx.strokeStyle = C('#8f8a96', g); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-W / 2, L * 0.55); ctx.lineTo(W / 2, L * 0.62); ctx.stroke(); ctx.fillStyle = C('#3a3a42', g); ctx.fillRect(-5, L * 0.56, 10, 9); }
+  if (!G.flag('gateOpen')) { ctx.fillStyle = '#4a6a42'; for (let i = 0; i < 18; i++) { ctx.beginPath(); ctx.ellipse(-W / 2 + W * hash(i, 7), L * hash(3, i), 5, 3, i, 0, 7); ctx.fill(); } }
+  ctx.restore();
+}
+
 // ---------------------------------------------------------------- symbol images, signpost, door seal
 const _symImgs = {};
 function symImg(k) {
@@ -1451,6 +1618,20 @@ function openSignpost() {
       else draw();
     }));
     $('sgdone').addEventListener('click', e => { e.stopPropagation(); closePanel(); });
+  };
+  draw();
+  $('panel').classList.add('show');
+}
+function openShelf() {
+  const draw = () => {
+    $('ptitle').textContent = '🗄️ Spell Shelf';
+    const max = S.pouchMax || 6;
+    let html = '<p class="muted small">Set ready spells aside here and take them back any time. Charges stay as they are.</p><h3>In your Pouch (' + S.pouch.length + '/' + max + ')</h3>';
+    html += S.pouch.length ? S.pouch.map((p, i) => `<div class="recipe"><div class="out">${SPELL_ITEMS[p.type].icon} ${S.pages[SPELL_ITEMS[p.type].page] && S.pages[SPELL_ITEMS[p.type].page].cast ? SPELL_ITEMS[p.type].name : 'Unknown ' + SPELL_ITEMS[p.type].shape}${SPELL_ITEMS[p.type].charges ? ' (' + p.charges + ')' : ''}</div><button data-put="${i}">Put on shelf</button></div>`).join('') : '<p class="muted">Empty.</p>';
+    html += '<h3>On the shelf</h3>' + (S.shelf.length ? S.shelf.map((p, i) => `<div class="recipe"><div class="out">${SPELL_ITEMS[p.type].icon} ${S.pages[SPELL_ITEMS[p.type].page] && S.pages[SPELL_ITEMS[p.type].page].cast ? SPELL_ITEMS[p.type].name : 'Unknown ' + SPELL_ITEMS[p.type].shape}${SPELL_ITEMS[p.type].charges ? ' (' + p.charges + ')' : ''}</div><button data-take="${i}" ${S.pouch.length >= max ? 'disabled' : ''}>Take</button></div>`).join('') : '<p class="muted">Nothing here yet.</p>');
+    $('pbody').innerHTML = html;
+    $('pbody').querySelectorAll('[data-put]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); S.shelf.push(S.pouch.splice(+b.dataset.put, 1)[0]); blip(700); save(); draw(); }));
+    $('pbody').querySelectorAll('[data-take]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); if (S.pouch.length >= max) return; S.pouch.push(S.shelf.splice(+b.dataset.take, 1)[0]); blip(900); save(); draw(); }));
   };
   draw();
   $('panel').classList.add('show');
@@ -1583,9 +1764,10 @@ function update(dt) {
     if (fadeDir > 0 && fade >= 1) { fade = 1; fadeDir = -1; if (fadeCb) { fadeCb(); fadeCb = null; } }
     if (fadeDir < 0 && fade <= 0) { fade = 0; fadeDir = 0; }
   }
+  if (carrying && !paused) updateCarry(dt);
   if (!paused && !seeker) {
     const [mx, my] = moveInput();
-    if (mx || my) {
+    if ((mx || my) && !(carrying && carrying.mode === 'position')) {
       const sp = (G.has('boots') ? 4.3 : 3.6) * dt, r = 0.3;
       const nx = S.px + mx * sp, ny = S.py + my * sp;
       if (boxFree(S.map, nx, S.py, r)) S.px = nx;
@@ -1597,7 +1779,7 @@ function update(dt) {
   updateCreatures(dt);
   updateChain(dt);
   edgeExits();
-  if (S.map === 'keepyard' && S.py > 12 && !S.visited.keepfront) S.visited.keepfront = true;
+  if (S.map === 'keepyard' && S.py > 7.5 && !S.visited.keepfront) S.visited.keepfront = true;
   particles.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.94; p.vy *= 0.94; p.life -= dt; });
   particles = particles.filter(p => p.life > 0);
   // zone entry
@@ -2271,7 +2453,7 @@ const DRAW = {
     ctx.fillStyle = C('#6a4a32', g); rr(x + 2, y - h * 0.6, w - 4, h * 1.55, 4); ctx.fill();
     ctx.fillStyle = C('#4e3220', g); for (let r = 0; r < 3; r++) ctx.fillRect(x + 6, y - h * 0.5 + r * h * 0.48, w - 12, h * 0.4);
     const cols = ['#a0566b', '#5b6aa8', '#4f9346', '#c99a3e', '#7a5a9a', '#3a8a8a', '#c4704a'];
-    for (let r = 0; r < 3; r++) { let bx = x + 8; let i = 0; while (bx < x + w - 12) { const bw = 5 + hash(bx, r + o.tx) * 6, bh = h * (0.28 + hash(r, bx) * 0.1); ctx.fillStyle = C(cols[(i + r + o.tx) % cols.length], g); ctx.fillRect(bx, y - h * 0.12 + r * h * 0.48 - bh, bw, bh); bx += bw + 1.5; i++; } }
+    for (let r = 0; r < 3; r++) { let bx = x + 8; let i = 0; while (bx < x + w - 12) { const lx = Math.round(bx - x), bw = 5 + hash(lx, r + o.tx) * 6, bh = h * (0.28 + hash(r, lx) * 0.1); ctx.fillStyle = C(cols[(i + r + o.tx) % cols.length], g); ctx.fillRect(bx, y - h * 0.12 + r * h * 0.48 - bh, bw, bh); bx += bw + 1.5; i++; } }
     if (!S.booksSeen[o.book]) { const k = 0.5 + 0.5 * Math.sin(Date.now() / 300); star(x + w * 0.8, y - h * 0.5, TS * 0.07 * (0.6 + k * 0.4), 'rgba(255,240,180,0.9)'); }
   },
   owldesk(o, x, y, w, h, g, t) {
@@ -2301,9 +2483,9 @@ const DRAW = {
     for (let i = 0; i < 4; i++) { const a = t * 3 + i * 1.6; const bx = x + w * 0.52 + Math.cos(a) * w * 0.35, by = y + h * 0.1 + Math.sin(a * 1.3) * h * 0.25; ctx.fillStyle = '#f0c43a'; circ(bx, by, 2.5); ctx.fill(); ctx.fillStyle = '#222'; ctx.fillRect(bx - 1, by - 2.5, 1.5, 5); }
   },
   tent(o, x, y, w, h, g) {
-    const v = o.v, stripe = ['#c8574a', '#4a7ac8', '#d8a83a', '#5a9a5a'][v];
+    const mended = o.mend && G.flag(o.mend), v = o.v, stripe = ['#c8574a', '#4a7ac8', '#d8a83a', '#5a9a5a', '#a0566b', '#6a8ac8'][v];
     ctx.fillStyle = 'rgba(30,40,20,0.25)'; ctx.beginPath(); ctx.ellipse(x + w / 2, y + h * 0.92, w * 0.5, h * 0.12, 0, 0, 7); ctx.fill();
-    if (v === 1) {   // collapsed
+    if (v === 1 && !mended) {   // collapsed
       ctx.fillStyle = C('#e8dcc0', g); ctx.beginPath(); ctx.moveTo(x + w * 0.05, y + h * 0.9); ctx.quadraticCurveTo(x + w * 0.3, y + h * 0.2, x + w * 0.55, y + h * 0.55); ctx.quadraticCurveTo(x + w * 0.8, y + h * 0.3, x + w * 0.95, y + h * 0.9); ctx.fill();
       ctx.strokeStyle = C(stripe, g); ctx.lineWidth = 6; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(x + w * (0.2 + i * 0.25), y + h * 0.85); ctx.lineTo(x + w * (0.28 + i * 0.25), y + h * 0.45); ctx.stroke(); }
       ctx.strokeStyle = C('#6a4a32', g); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x + w * 0.6, y + h * 0.6); ctx.lineTo(x + w * 0.9, y + h * 0.15); ctx.stroke();
@@ -2313,16 +2495,22 @@ const DRAW = {
     ctx.fillStyle = C('#e8dcc0', g); ctx.beginPath(); ctx.moveTo(x + w / 2, top); ctx.lineTo(x + w * 0.98, y + h * 0.9); ctx.lineTo(x + w * 0.02, y + h * 0.9); ctx.fill();
     ctx.save(); ctx.clip(); ctx.fillStyle = C(stripe, g);
     for (let i = -3; i < 8; i++) { ctx.beginPath(); ctx.moveTo(x + w / 2, top); ctx.lineTo(x + w * (0.02 + i * 0.16), y + h * 0.9); ctx.lineTo(x + w * (0.1 + i * 0.16), y + h * 0.9); ctx.fill(); }
+    if (v === 4 && !mended) { ctx.strokeStyle = '#2a2420'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x + w * 0.42, top + h * 0.3); ctx.lineTo(x + w * 0.5, top + h * 0.55); ctx.lineTo(x + w * 0.44, top + h * 0.8); ctx.stroke(); }
     ctx.restore();
     ctx.fillStyle = '#3a2e28'; ctx.beginPath(); ctx.moveTo(x + w / 2, y + h * 0.15); ctx.lineTo(x + w * 0.62, y + h * 0.9); ctx.lineTo(x + w * 0.38, y + h * 0.9); ctx.fill();
-    if (v === 0) { ctx.fillStyle = C('#d9cba8', g); ctx.beginPath(); ctx.moveTo(x + w * 0.62, y + h * 0.2); ctx.lineTo(x + w * 0.9, y + h * 0.5); ctx.lineTo(x + w * 0.7, y + h * 0.6); ctx.fill(); }
+    if (v === 0 && !mended) { ctx.fillStyle = C('#d9cba8', g); ctx.beginPath(); ctx.moveTo(x + w * 0.62, y + h * 0.2); ctx.lineTo(x + w * 0.9, y + h * 0.5); ctx.lineTo(x + w * 0.7, y + h * 0.6); ctx.fill(); }
     if (v === 3) { ctx.strokeStyle = C('#8a6a40', g); ctx.lineWidth = 1.5; for (let i = 0; i < 4; i++) { const yy = y + h * (0.35 + i * 0.13); ctx.beginPath(); ctx.moveTo(x + w * 0.46, yy); ctx.lineTo(x + w * 0.54, yy + h * 0.06); ctx.moveTo(x + w * 0.54, yy); ctx.lineTo(x + w * 0.46, yy + h * 0.06); ctx.stroke(); } }
     ctx.fillStyle = C('#6a4a32', g); ctx.fillRect(x + w / 2 - 2, top - h * 0.3, 4, h * 0.32);
     if (v === 2) { ctx.fillStyle = C('#8f8a96', g); ctx.beginPath(); ctx.moveTo(x + w / 2 + 2, top - h * 0.3); ctx.lineTo(x + w / 2 + w * 0.15, top - h * 0.24); ctx.lineTo(x + w / 2 + 2, top - h * 0.16); ctx.fill(); }
   },
-  firering(o, x, y, w, h, g) {
+  firering(o, x, y, w, h, g, t) {
     ctx.fillStyle = C('#3a3430', g); ctx.beginPath(); ctx.ellipse(x + w / 2, y + h / 2, w * 0.32, h * 0.22, 0, 0, 7); ctx.fill();
     for (let i = 0; i < 9; i++) { const a = i * 0.7; ctx.fillStyle = C(i % 2 ? '#8f8a86' : '#a8a29a', g); circ(x + w / 2 + Math.cos(a) * w * 0.38, y + h / 2 + Math.sin(a) * h * 0.28, w * 0.09); ctx.fill(); }
+    if (G.flag('westFire')) {
+      const gl = ctx.createRadialGradient(x + w / 2, y + h * 0.4, 0, x + w / 2, y + h * 0.4, TS * 1.6); gl.addColorStop(0, 'rgba(255,190,90,0.35)'); gl.addColorStop(1, 'rgba(255,190,90,0)'); ctx.fillStyle = gl; circ(x + w / 2, y + h * 0.4, TS * 1.6); ctx.fill();
+      for (let i = 0; i < 3; i++) { const f = 0.8 + 0.25 * Math.sin(t * 9 + i * 2); ctx.fillStyle = ['#ff7a2a', '#ffa83c', '#ffd77a'][i]; ctx.beginPath(); ctx.ellipse(x + w / 2, y + h * (0.42 - i * 0.04), w * (0.2 - i * 0.05) * f, h * (0.42 - i * 0.1) * f, 0, 0, 7); ctx.fill(); }
+      for (let i = 0; i < 3; i++) { const k = (t * 0.7 + i / 3) % 1; ctx.fillStyle = `rgba(255,200,120,${1 - k})`; circ(x + w / 2 + Math.sin(t * 2 + i) * 6, y - k * h * 1.2, 1.5); ctx.fill(); }
+    }
   },
   banner(o, x, y, w, h, g, t) {
     ctx.fillStyle = C('#6a4a32', g); ctx.fillRect(x + w * 0.45, y - h * 1.6, w * 0.1, h * 2.5);
@@ -2331,8 +2519,21 @@ const DRAW = {
     ctx.fillStyle = C('#d8c070', g); ctx.fillRect(x + w * 0.75 + sw / 2, y - h * 1.35, w * 0.12, h * 0.3);
   },
   fox(o, x, y, w, h, g, t) {
-    const br = 1 + Math.sin(t * 1.5) * 0.03;
     ctx.fillStyle = 'rgba(0,0,0,0.15)'; ctx.beginPath(); ctx.ellipse(x + w / 2, y + h * 0.75, w * 0.4, h * 0.12, 0, 0, 7); ctx.fill();
+    if (G.flag('foxFree')) {   // awake, sitting up by the fire
+      const tw = Math.sin(t * 2) * 0.15;
+      ctx.fillStyle = '#d07a3a'; ctx.save(); ctx.translate(x + w * 0.3, y + h * 0.62); ctx.rotate(-0.4 + tw); ctx.beginPath(); ctx.ellipse(-w * 0.15, 0, w * 0.22, h * 0.1, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#f2ede4'; ctx.beginPath(); ctx.ellipse(-w * 0.34, 0, w * 0.06, h * 0.06, 0, 0, 7); ctx.fill(); ctx.restore();
+      ctx.fillStyle = '#d07a3a'; ctx.beginPath(); ctx.ellipse(x + w * 0.52, y + h * 0.5, w * 0.17, h * 0.26, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = '#f2ede4'; ctx.beginPath(); ctx.ellipse(x + w * 0.54, y + h * 0.48, w * 0.08, h * 0.16, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = '#d07a3a'; ctx.beginPath(); ctx.ellipse(x + w * 0.54, y + h * 0.12, w * 0.15, h * 0.12, 0, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(x + w * 0.42, y + h * 0.06); ctx.lineTo(x + w * 0.44, y - h * 0.14); ctx.lineTo(x + w * 0.52, y + h * 0.02); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(x + w * 0.58, y + h * 0.02); ctx.lineTo(x + w * 0.66, y - h * 0.14); ctx.lineTo(x + w * 0.67, y + h * 0.08); ctx.fill();
+      ctx.fillStyle = '#f2ede4'; ctx.beginPath(); ctx.ellipse(x + w * 0.6, y + h * 0.18, w * 0.08, h * 0.05, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = '#222'; circ(x + w * 0.5, y + h * 0.1, 2); ctx.fill(); circ(x + w * 0.6, y + h * 0.1, 2); ctx.fill(); circ(x + w * 0.68, y + h * 0.18, 2); ctx.fill();
+      ctx.fillStyle = '#3a2a22'; ctx.fillRect(x + w * 0.44, y + h * 0.7, 4, h * 0.08); ctx.fillRect(x + w * 0.56, y + h * 0.7, 4, h * 0.08);
+      return;
+    }
+    const br = 1 + Math.sin(t * 1.5) * 0.03;
     ctx.fillStyle = C('#d07a3a', 1); ctx.beginPath(); ctx.ellipse(x + w / 2, y + h * 0.55, w * 0.32 * br, h * 0.22 * br, 0, 0, 7); ctx.fill();
     ctx.beginPath(); ctx.ellipse(x + w * 0.3, y + h * 0.62, w * 0.28, h * 0.12, 0.3, 0, 7); ctx.fill();
     ctx.fillStyle = C('#f2ede4', 1); ctx.beginPath(); ctx.ellipse(x + w * 0.12, y + h * 0.66, w * 0.08, h * 0.07, 0, 0, 7); ctx.fill();
@@ -2343,12 +2544,22 @@ const DRAW = {
     for (let i = 0; i < 3; i++) { const k = (t * 0.3 + i / 3) % 1; ctx.fillStyle = `rgba(90,90,110,${0.7 * (1 - k)})`; ctx.font = `${Math.round(TS * (0.14 + k * 0.08))}px Georgia`; ctx.textAlign = 'center'; ctx.fillText('z', x + w * (0.8 + k * 0.2), y + h * (0.3 - k * 0.5)); }
   },
   quarrygate(o, x, y, w, h, g) {
-    ctx.fillStyle = C('#5f412d', g); ctx.fillRect(x + w * 0.1, y - h * 0.1, w * 0.18, h * 1.08); ctx.fillRect(x + w * 0.72, y - h * 0.1, w * 0.18, h * 1.08);
-    for (let i = 0; i < 6; i++) { ctx.fillStyle = C(i % 2 ? '#7a543b' : '#8a6448', g); ctx.fillRect(x + w * 0.2, y + h * (0.05 + i * 0.15), w * 0.6, h * 0.12); }
-    ctx.strokeStyle = C('#8f8a96', g); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x + w * 0.2, y + h * 0.4); ctx.lineTo(x + w * 0.8, y + h * 0.6); ctx.moveTo(x + w * 0.2, y + h * 0.6); ctx.lineTo(x + w * 0.8, y + h * 0.4); ctx.stroke();
-    ctx.fillStyle = '#4a6a42'; for (let i = 0; i < 22; i++) { ctx.beginPath(); ctx.ellipse(x + w * hash(i, 7), y + h * hash(3, i), 5, 3, i, 0, 7); ctx.fill(); }
-    ctx.fillStyle = C('#e8dcc0', g); rr(x - w * 0.6, y + h * 0.3, w * 0.6, h * 0.14, 3); ctx.fill();
-    ctx.fillStyle = '#5a3a2a'; ctx.font = `bold ${Math.round(TS * 0.15)}px Georgia`; ctx.textAlign = 'center'; ctx.fillText('QUARRY', x - w * 0.3, y + h * 0.4);
+    // posts stay put; the gate itself swings on its top hinge (toward the west) when carried
+    const a = carrying && carrying.target === o ? carrying.a : G.flag('gateUnlocked') ? 0.04 : 0;
+    drawGate(x + w / 2, y, a, g, !G.flag('gateUnlocked'));
+    ctx.fillStyle = C('#5f412d', g); ctx.fillRect(x + w * 0.38, y - h * 0.12, w * 0.24, h * 0.16); ctx.fillRect(x + w * 0.38, y + h * 0.94, w * 0.24, h * 0.1);
+    ctx.fillStyle = C('#e8dcc0', g); rr(x - w * 0.62, y - h * 0.02, w * 0.6, h * 0.12, 3); ctx.fill();
+    ctx.fillStyle = '#5a3a2a'; ctx.font = `bold ${Math.round(TS * 0.15)}px Georgia`; ctx.textAlign = 'center'; ctx.fillText('QUARRY', x - w * 0.32, y + h * 0.065);
+    if (carrying && carrying.target === o) {   // the rope, from your hands to the gate's free end
+      const e = gateEnd(carrying.a), hx = x + (S.px - o.tx) * TS, hy = y + (S.py - 0.3 - o.ty) * TS;
+      const ex = x + (e.x - o.tx) * TS, ey = y + (e.y - o.ty) * TS;
+      ctx.strokeStyle = '#c9a46a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.quadraticCurveTo((hx + ex) / 2, (hy + ey) / 2 + 12, ex, ey); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,230,160,0.6)'; ctx.lineWidth = 1; ctx.stroke();
+    }
+  },
+  quarrygateopen(o, x, y, w, h, g) {
+    drawGate(x + w - TS / 2, y + TS * 0.05, 1, g, false);
+    ctx.fillStyle = C('#5f412d', g); ctx.fillRect(x + w - TS * 0.62, y - TS * 0.5, TS * 0.24, TS * 0.6); ctx.fillRect(x + w - TS * 0.62, y + TS * 3.9, TS * 0.24, TS * 0.4);
   },
   claypit(o, x, y, w, h, g) {
     ctx.fillStyle = C('#5e4a36', g); ctx.beginPath(); ctx.ellipse(x + w / 2, y + h / 2, w * 0.48, h * 0.44, 0, 0, 7); ctx.fill();
@@ -2405,20 +2616,29 @@ const DRAW = {
     if (lit) { const gl = ctx.createRadialGradient(x + w / 2, y - h * 0.85, 0, x + w / 2, y - h * 0.85, TS * 0.6); gl.addColorStop(0, 'rgba(255,215,120,0.5)'); gl.addColorStop(1, 'rgba(255,215,120,0)'); ctx.fillStyle = gl; circ(x + w / 2, y - h * 0.85, TS * 0.6); ctx.fill(); }
   },
   keepx(o, x, y, w, h, g, t) {
-    const open = G.flag('keepOpen'), gg = open ? g : 1;
+    // the long south wall, with the gatehouse and the great door on the EAST end
+    const open = G.flag('keepOpen'), gg = open ? g : 1, mw = w * 0.84;
     ctx.fillStyle = 'rgba(30,40,30,0.25)'; ctx.beginPath(); ctx.ellipse(x + w / 2, y + h - 2, w * 0.55, h * 0.06, 0, 0, 7); ctx.fill();
     const wall = (wx, wy, ww, wh) => { const sg = ctx.createLinearGradient(wx, 0, wx + ww, 0); sg.addColorStop(0, C('#b8b2be', gg)); sg.addColorStop(1, C('#7f7a88', gg)); ctx.fillStyle = sg; ctx.fillRect(wx, wy, ww, wh);
       ctx.strokeStyle = C('#6f6a78', gg, 0.6); ctx.lineWidth = 1; for (let r = wy + 10; r < wy + wh; r += 12) { ctx.beginPath(); ctx.moveTo(wx, r); ctx.lineTo(wx + ww, r); ctx.stroke(); }
       for (let cx = wx; cx < wx + ww - 4; cx += 14) { ctx.fillStyle = C('#9a95a4', gg); ctx.fillRect(cx, wy - 8, 9, 8); } };
-    wall(x + w * 0.12, y - h * 0.05, w * 0.76, h * 1.05);
-    wall(x, y - h * 0.3, w * 0.2, h * 1.3); wall(x + w * 0.8, y - h * 0.3, w * 0.2, h * 1.3);
-    wall(x + w * 0.38, y - h * 0.45, w * 0.24, h * 0.5);
-    [[0.1, '#5b6aa8'], [0.9, '#a0566b']].forEach(([a, c]) => { ctx.fillStyle = C(c, gg); ctx.beginPath(); ctx.moveTo(x + w * a, y - h * 0.62); ctx.lineTo(x + w * (a + 0.06), y - h * 0.55); ctx.lineTo(x + w * a, y - h * 0.48); ctx.fill(); ctx.fillStyle = C('#3a3a42', gg); ctx.fillRect(x + w * a - 1, y - h * 0.62, 2, h * 0.3); });
-    for (let i = 0; i < 4; i++) { const wx = x + w * (0.2 + i * 0.18); ctx.fillStyle = open ? C('#ffe9a8', g) : '#2a2632'; rr(wx, y + h * 0.25, w * 0.05, h * 0.16, 6); ctx.fill(); }
-    ctx.fillStyle = C('#4e3220', gg); rr(x + w * 0.43, y + h * 0.58, w * 0.14, h * 0.42, 14); ctx.fill();
-    ctx.fillStyle = open ? '#2a201c' : C('#7a543b', gg); rr(x + w * 0.445, y + h * 0.61, w * 0.11, h * 0.39, 12); ctx.fill();
-    if (!open) { const k = 0.5 + 0.5 * Math.sin(t * 2); ctx.strokeStyle = `rgba(200,200,215,${0.4 + 0.3 * k})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x + w / 2, y + h * 0.8, w * 0.1, 0, 7); ctx.stroke();
-      for (let i = 0; i < 5; i++) { const k2 = (t * 0.2 + i / 5) % 1; ctx.fillStyle = `rgba(150,110,210,${0.3 * Math.sin(k2 * Math.PI)})`; circ(x + w * (0.15 + i * 0.18), y + h * (1 - k2 * 1.2), TS * 0.3); ctx.fill(); } }
+    wall(x + mw * 0.12, y - h * 0.05, mw * 0.76, h * 1.05);
+    wall(x, y - h * 0.3, mw * 0.2, h * 1.3); wall(x + mw * 0.8, y - h * 0.3, mw * 0.2, h * 1.3);
+    wall(x + mw * 0.38, y - h * 0.45, mw * 0.24, h * 0.5);
+    [[0.1, '#5b6aa8'], [0.9, '#a0566b']].forEach(([a, c]) => { ctx.fillStyle = C(c, gg); ctx.beginPath(); ctx.moveTo(x + mw * a, y - h * 0.62); ctx.lineTo(x + mw * (a + 0.06), y - h * 0.55); ctx.lineTo(x + mw * a, y - h * 0.48); ctx.fill(); ctx.fillStyle = C('#3a3a42', gg); ctx.fillRect(x + mw * a - 1, y - h * 0.62, 2, h * 0.3); });
+    for (let i = 0; i < 5; i++) { const wx = x + mw * (0.18 + i * 0.14); ctx.fillStyle = open ? C('#ffe9a8', g) : '#2a2632'; rr(wx, y + h * 0.25, mw * 0.05, h * 0.16, 6); ctx.fill(); rr(wx, y + h * 0.6, mw * 0.05, h * 0.14, 6); ctx.fill(); }
+    // gatehouse: juts out east; its door faces east, toward the courtyard
+    const gx = x + w * 0.83, gw = w * 0.17;
+    wall(gx, y + h * 0.18, gw, h * 0.82);
+    const sg = ctx.createLinearGradient(gx + gw * 0.78, 0, gx + gw, 0); sg.addColorStop(0, C('#8f8a98', gg)); sg.addColorStop(1, C('#6f6a78', gg)); ctx.fillStyle = sg; ctx.fillRect(gx + gw * 0.8, y + h * 0.18, gw * 0.2, h * 0.82);
+    // the door, seen at an angle on the east face
+    const dx = gx + gw * 0.8, dy0 = y + h * 0.5, dy1 = y + h * 0.8;
+    ctx.fillStyle = C('#4e3220', gg); ctx.beginPath(); ctx.moveTo(dx, dy1); ctx.lineTo(dx, dy0 + 8); ctx.quadraticCurveTo(dx + gw * 0.1, dy0 - 8, dx + gw * 0.2, dy0); ctx.lineTo(dx + gw * 0.2, dy1 + 4); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = open ? '#2a201c' : C('#7a543b', gg); ctx.beginPath(); ctx.moveTo(dx + 3, dy1); ctx.lineTo(dx + 3, dy0 + 10); ctx.quadraticCurveTo(dx + gw * 0.1, dy0 - 3, dx + gw * 0.2 - 3, dy0 + 4); ctx.lineTo(dx + gw * 0.2 - 3, dy1 + 3); ctx.closePath(); ctx.fill();
+    if (open) { const gl = ctx.createRadialGradient(dx + gw * 0.1, dy1, 0, dx + gw * 0.1, dy1, TS * 1.2); gl.addColorStop(0, 'rgba(255,220,140,0.35)'); gl.addColorStop(1, 'rgba(255,220,140,0)'); ctx.fillStyle = gl; circ(dx + gw * 0.1, dy1, TS * 1.2); ctx.fill(); }
+    ctx.fillStyle = open ? C('#ffe9a8', g) : '#2a2632'; rr(gx + gw * 0.3, y + h * 0.3, gw * 0.25, h * 0.12, 5); ctx.fill();
+    if (!open) { const k = 0.5 + 0.5 * Math.sin(t * 2); ctx.strokeStyle = `rgba(200,200,215,${0.4 + 0.3 * k})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(dx + gw * 0.1, (dy0 + dy1) / 2, gw * 0.16, h * 0.18, 0, 0, 7); ctx.stroke();
+      for (let i = 0; i < 5; i++) { const k2 = (t * 0.2 + i / 5) % 1; ctx.fillStyle = `rgba(150,110,210,${0.3 * Math.sin(k2 * Math.PI)})`; circ(x + w * (0.12 + i * 0.18), y + h * (1 - k2 * 1.2), TS * 0.3); ctx.fill(); } }
   },
   statue(o, x, y, w, h, g) {
     const clear = S.statues[o.id];
@@ -2431,11 +2651,19 @@ const DRAW = {
       ctx.fillStyle = '#5c7f52'; for (let i = 0; i < 16; i++) { ctx.beginPath(); ctx.ellipse(x + w * (0.2 + hash(i, o.tx) * 0.6), y + h * (0.9 - hash(o.ty, i) * 1.5), 4, 2.5, i, 0, 7); ctx.fill(); } }
   },
   kstairs(o, x, y, w, h, g) {
-    for (let i = 0; i < 6; i++) { const k = o.up ? i : 5 - i; ctx.fillStyle = C(o.up ? '#a8344a' : '#5a4a44', g * 0.5 + (o.up ? 0 : 0.3)); ctx.fillRect(x + 4, y + i * h / 6, w - 8, h / 6 - 2); ctx.fillStyle = `rgba(255,255,255,${0.05 + k * 0.03})`; ctx.fillRect(x + 4, y + i * h / 6, w - 8, 3); }
-    ctx.fillStyle = C('#5f412d', g); ctx.fillRect(x, y, 4, h); ctx.fillRect(x + w - 4, y, 4, h);
-    if (o.up) { const k = 0.4 + 0.3 * Math.sin(Date.now() / 400); ctx.fillStyle = `rgba(200,200,220,${G.flag('keepAwake') ? k * 0.4 : k})`; ctx.fillRect(x + 2, y + h * 0.75, w - 4, h * 0.12); }
-    else { ctx.strokeStyle = '#2a2a2a'; ctx.lineWidth = 2; for (let i = 1; i < 6; i++) { ctx.beginPath(); ctx.moveTo(x + i * w / 6, y + h * 0.7); ctx.lineTo(x + i * w / 6, y + h * 0.95); ctx.stroke(); } ctx.beginPath(); ctx.moveTo(x + 4, y + h * 0.7); ctx.lineTo(x + w - 4, y + h * 0.7); ctx.stroke(); }
-    ctx.font = `bold ${Math.round(TS * 0.3)}px sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillText(o.up ? '⬆' : '⬇', x + w / 2, y + h * 0.45);
+    const across = w > h;   // the turned Keep: stairs climb toward the west
+    const n = 6;
+    for (let i = 0; i < n; i++) { const k = o.up ? i : n - 1 - i; ctx.fillStyle = C(o.up ? '#a8344a' : '#5a4a44', g * 0.5 + (o.up ? 0 : 0.3));
+      if (across) { ctx.fillRect(x + i * w / n, y + 4, w / n - 2, h - 8); ctx.fillStyle = `rgba(255,255,255,${0.05 + (n - 1 - k) * 0.03})`; ctx.fillRect(x + i * w / n, y + 4, 3, h - 8); }
+      else { ctx.fillRect(x + 4, y + i * h / n, w - 8, h / n - 2); ctx.fillStyle = `rgba(255,255,255,${0.05 + k * 0.03})`; ctx.fillRect(x + 4, y + i * h / n, w - 8, 3); } }
+    ctx.fillStyle = C('#5f412d', g); if (across) { ctx.fillRect(x, y, w, 4); ctx.fillRect(x, y + h - 4, w, 4); } else { ctx.fillRect(x, y, 4, h); ctx.fillRect(x + w - 4, y, 4, h); }
+    if (o.up && o.map === 'keep') { const k = 0.4 + 0.3 * Math.sin(Date.now() / 400); ctx.fillStyle = `rgba(200,200,220,${G.flag('keepAwake') ? k * 0.4 : k})`; if (across) ctx.fillRect(x + w * 0.75, y + 2, w * 0.12, h - 4); else ctx.fillRect(x + 2, y + h * 0.75, w - 4, h * 0.12); }
+    if (!o.up && !G.flag('stairsMended')) {
+      ctx.strokeStyle = '#2a2a2a'; ctx.lineWidth = 2;
+      if (G.flag('stairsPlanked')) { ctx.fillStyle = '#b8895a'; ctx.fillRect(x + w * 0.2, y + h * 0.2, w * 0.6, h * 0.16); ctx.fillRect(x + w * 0.2, y + h * 0.6, w * 0.6, h * 0.16); }
+      else { ctx.fillStyle = 'rgba(10,8,8,0.75)'; ctx.fillRect(x + w * 0.25, y + h * 0.15, w * 0.5, h * 0.7); for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(x + w * (0.25 + i * 0.15), y + h * 0.15); ctx.lineTo(x + w * (0.3 + i * 0.15), y + h * 0.4); ctx.stroke(); } }
+    }
+    ctx.font = `bold ${Math.round(TS * 0.3)}px sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillText(o.up ? '⬆' : '⬇', x + w / 2, y + h * 0.6);
   },
   khearth(o, x, y, w, h, g, t) {
     ctx.fillStyle = C('#8f8a96', g); rr(x, y - h * 0.4, w, h * 1.35, 6); ctx.fill();
@@ -2446,8 +2674,10 @@ const DRAW = {
   ktable(o, x, y, w, h, g) {
     ctx.fillStyle = C('#6a4a32', g); rr(x, y + 4, w, h - 6, 6); ctx.fill();
     ctx.fillStyle = C('#e8e0cc', g); rr(x + 6, y + 8, w - 12, h - 16, 4); ctx.fill();
-    for (let i = 0; i < 6; i++) { ctx.fillStyle = C('#c8c0b2', g); circ(x + w * (0.1 + i * 0.16), y + h * 0.5, TS * 0.12); ctx.fill(); }
-    if (G.flag('chandLit') && !G.flag('gobletTaken')) { ctx.fillStyle = '#d8dce4'; ctx.fillRect(x + w * 0.48, y + h * 0.25, 6, 12); star(x + w * 0.52, y + h * 0.2, TS * 0.07, 'rgba(255,255,230,0.9)'); }
+    const tall = h > w;
+    for (let i = 0; i < 6; i++) { ctx.fillStyle = C('#c8c0b2', g); circ(tall ? x + w * 0.5 : x + w * (0.1 + i * 0.16), tall ? y + h * (0.1 + i * 0.16) : y + h * 0.5, TS * 0.12); ctx.fill(); }
+    if (tall) for (let i = 0; i < 6; i++) { ctx.fillStyle = C('#7a543b', g); rr(x - TS * 0.32, y + h * (0.06 + i * 0.16), TS * 0.26, TS * 0.3, 3); ctx.fill(); rr(x + w + TS * 0.06, y + h * (0.06 + i * 0.16), TS * 0.26, TS * 0.3, 3); ctx.fill(); }
+    if (G.flag('chandLit') && !G.flag('gobletTaken')) { ctx.fillStyle = '#d8dce4'; ctx.fillRect(x + w * 0.45, y + h * 0.45, 6, 12); star(x + w * 0.5, y + h * 0.43, TS * 0.07, 'rgba(255,255,230,0.9)'); }
   },
   chandelier(o, x, y, w, h, g, t) {
     const lit = G.flag('chandLit'), cx = x + w / 2, cy = y - h * 0.6;
@@ -2463,6 +2693,93 @@ const DRAW = {
     ctx.fillStyle = C('#b0b6c4', g); rr(x + w * 0.15, ok ? y - h * 0.15 : y - h * 0.02, w * 0.7, h * 0.1, 3); ctx.fill();
     if (ok) for (let i = 0; i < 3; i++) { const k = (t * 0.5 + i / 3) % 1; ctx.fillStyle = `rgba(90,60,140,${1 - k})`; ctx.font = `${Math.round(TS * 0.3)}px serif`; ctx.textAlign = 'center'; ctx.fillText('♪', x + w * (0.3 + i * 0.25) + Math.sin(t + i) * 6, y - h * 0.2 - k * h * 0.8); }
     else { ctx.strokeStyle = '#2a2a2a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + w * 0.3, y + h * 0.05); ctx.lineTo(x + w * 0.45, y + h * 0.2); ctx.lineTo(x + w * 0.4, y + h * 0.33); ctx.stroke(); }
+  },
+  none() {},
+  kcupboard(o, x, y, w, h, g) {
+    ctx.fillStyle = C('#7a543b', g); rr(x + 2, y - h * 0.9, w - 4, h * 1.85, 4); ctx.fill();
+    for (let i = 0; i < 3; i++) { ctx.fillStyle = C('#8a6448', g); rr(x + 6 + i * (w - 8) / 3, y - h * 0.8, (w - 8) / 3 - 4, h * 0.75, 3); ctx.fill(); rr(x + 6 + i * (w - 8) / 3, y + h * 0.05, (w - 8) / 3 - 4, h * 0.7, 3); ctx.fill();
+      ctx.fillStyle = C('#e7c36a', g); circ(x + (i + 0.8) * (w - 8) / 3, y - h * 0.4, 2.5); ctx.fill(); circ(x + (i + 0.8) * (w - 8) / 3, y + h * 0.4, 2.5); ctx.fill(); }
+    ctx.fillStyle = C('#b87a4a', g); circ(x + w * 0.3, y - h * 1.0, TS * 0.12); ctx.fill(); ctx.fillStyle = C('#d8d2c6', g); circ(x + w * 0.65, y - h * 1.0, TS * 0.1); ctx.fill();
+  },
+  kcounter(o, x, y, w, h, g) {
+    ctx.fillStyle = C('#6a4a32', g); rr(x + 2, y, w - 4, h, 4); ctx.fill();
+    ctx.fillStyle = C('#cfc8b8', g); rr(x + 4, y + 2, w - 8, h - 6, 3); ctx.fill();
+    ['#7aa860', '#c4704a', '#5b6aa8', '#c99a3e'].forEach((c, i) => { ctx.fillStyle = C(c, g); rr(x + w * 0.3, y + h * (0.1 + i * 0.22), w * 0.4, h * 0.12, 3); ctx.fill(); });
+  },
+  kisland(o, x, y, w, h, g) {
+    ctx.fillStyle = 'rgba(0,0,0,0.15)'; ctx.beginPath(); ctx.ellipse(x + w / 2, y + h * 0.95, w * 0.5, h * 0.1, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = C('#7a543b', g); rr(x + 4, y + 4, w - 8, h - 6, 5); ctx.fill();
+    ctx.fillStyle = C('#d8cbb0', g); rr(x + 6, y + 6, w - 12, h * 0.6, 4); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.ellipse(x + w * 0.35, y + h * 0.3, w * 0.12, h * 0.12, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = C('#8a6448', g); ctx.save(); ctx.translate(x + w * 0.62, y + h * 0.32); ctx.rotate(0.4); ctx.fillRect(-w * 0.12, -3, w * 0.24, 6); ctx.restore();
+  },
+  kbar(o, x, y, w, h, g) {
+    ctx.fillStyle = C('#5f412d', g); rr(x + 2, y, w - 2, h, 5); ctx.fill();
+    ctx.fillStyle = C('#8a6448', g); rr(x + 4, y + 2, w - 8, h - 4, 4); ctx.fill();
+    for (let i = 0; i < 5; i++) { ctx.fillStyle = 'rgba(220,230,240,0.7)'; ctx.fillRect(x + w * 0.35, y + h * (0.1 + i * 0.18), 7, 9); }
+    for (let i = 0; i < 3; i++) { ctx.fillStyle = C('#3a2a22', g); circ(x + w + TS * 0.25, y + h * (0.2 + i * 0.3), TS * 0.13); ctx.fill(); ctx.fillStyle = C('#a8344a', g); circ(x + w + TS * 0.25, y + h * (0.2 + i * 0.3) - 2, TS * 0.1); ctx.fill(); }
+  },
+  chair(o, x, y, w, h, g) {
+    ctx.fillStyle = 'rgba(0,0,0,0.12)'; ctx.beginPath(); ctx.ellipse(x + w / 2, y + h * 0.85, w * 0.3, h * 0.08, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = C('#6a4a32', g); rr(x + w * 0.2, y - h * 0.25, w * 0.6, h * 0.55, 6); ctx.fill();
+    ctx.fillStyle = C('#a8344a', g); rr(x + w * 0.26, y - h * 0.18, w * 0.48, h * 0.4, 5); ctx.fill(); rr(x + w * 0.2, y + h * 0.3, w * 0.6, h * 0.3, 5); ctx.fill();
+    ctx.fillStyle = C('#5f412d', g); ctx.fillRect(x + w * 0.24, y + h * 0.6, 3, h * 0.25); ctx.fillRect(x + w * 0.72, y + h * 0.6, 3, h * 0.25);
+  },
+  endtable(o, x, y, w, h, g) {
+    ctx.fillStyle = C('#5f412d', g); ctx.fillRect(x + w * 0.46, y + h * 0.3, w * 0.08, h * 0.55);
+    ctx.fillStyle = C('#8a6448', g); ctx.beginPath(); ctx.ellipse(x + w / 2, y + h * 0.3, w * 0.3, h * 0.14, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = C('#e8e4da', g); ctx.fillRect(x + w * 0.44, y + h * 0.05, w * 0.12, h * 0.2);
+  },
+  gardenstuff(o, x, y, w, h, g) {
+    for (let i = 0; i < 5; i++) { ctx.fillStyle = C('#b06a4a', g); ctx.beginPath(); ctx.moveTo(x + w * (0.05 + i * 0.08), y + h * (0.5 - i * 0.06)); ctx.lineTo(x + w * (0.13 + i * 0.08), y + h * (0.5 - i * 0.06)); ctx.lineTo(x + w * (0.11 + i * 0.08), y + h * (0.8 - i * 0.06)); ctx.lineTo(x + w * (0.07 + i * 0.08), y + h * (0.8 - i * 0.06)); ctx.fill(); }
+    ctx.strokeStyle = C('#7a543b', g); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x + w * 0.55, y + h * 0.9); ctx.lineTo(x + w * 0.6, y - h * 0.8); ctx.moveTo(x + w * 0.7, y + h * 0.9); ctx.lineTo(x + w * 0.72, y - h * 0.7); ctx.stroke();
+    ctx.strokeStyle = C('#8f8a96', g); ctx.lineWidth = 2; ctx.beginPath(); for (let i = 0; i < 5; i++) { ctx.moveTo(x + w * (0.54 + i * 0.03), y - h * 0.8); ctx.lineTo(x + w * (0.54 + i * 0.03), y - h * 0.62); } ctx.stroke();
+    ctx.fillStyle = C('#8f8a96', g); ctx.fillRect(x + w * 0.66, y - h * 0.8, w * 0.1, h * 0.14);
+    ctx.fillStyle = C('#7a8a6a', g); rr(x + w * 0.8, y + h * 0.2, w * 0.18, h * 0.5, 5); ctx.fill(); ctx.fillRect(x + w * 0.78, y + h * 0.15, w * 0.06, h * 0.08);
+    ctx.fillStyle = C('#c8b890', g); rr(x + w * 0.35, y + h * 0.35, w * 0.16, h * 0.5, 6); ctx.fill();
+  },
+  pickx(o, x, y, w, h, g) {
+    const ok = G.flag('pickMended');
+    if (ok && G.flag('pickTaken')) return;
+    ctx.save(); ctx.translate(x + w / 2, y + h * 0.6); ctx.rotate(-0.6);
+    ctx.fillStyle = C('#8a6448', g); if (ok) ctx.fillRect(-2.5, -h * 0.45, 5, h * 0.9); else { ctx.fillRect(-2.5, -h * 0.45, 5, h * 0.4); ctx.save(); ctx.rotate(0.4); ctx.fillRect(1, h * 0.02, 5, h * 0.4); ctx.restore(); }
+    ctx.fillStyle = C('#6f6a78', g); ctx.beginPath(); ctx.moveTo(-w * 0.35, -h * 0.4 + (ok ? 0 : 5)); ctx.quadraticCurveTo(0, -h * 0.6, w * 0.35, -h * 0.4 + (ok ? 0 : 5)); ctx.lineTo(0, -h * 0.42); ctx.fill();
+    ctx.restore();
+    if (ok) star(x + w * 0.7, y + h * 0.2, TS * 0.07, 'rgba(255,255,230,0.9)');
+  },
+  sdoor(o, x, y, w, h, g) {
+    ctx.fillStyle = C('#5f412d', g); ctx.fillRect(x + 2, y - h * 0.2, w - 4, h * 1.2);
+    ctx.fillStyle = C('#7a543b', g); ctx.fillRect(x + 5, y - h * 0.15, w - 10, h * 1.1);
+    ctx.strokeStyle = C('#4e3220', g); ctx.lineWidth = 1.5; for (let i = 1; i < 3; i++) { ctx.beginPath(); ctx.moveTo(x + 5 + i * (w - 10) / 3, y - h * 0.15); ctx.lineTo(x + 5 + i * (w - 10) / 3, y + h * 0.95); ctx.stroke(); }
+    ctx.fillStyle = o.id === 'sdoor2' ? '#2a2420' : C('#8f8a96', g); circ(x + w * 0.5, y + h * 0.45, 3); ctx.fill();
+    if (o.id !== 'sdoor2') { ctx.fillStyle = C('#3a3a42', g); ctx.fillRect(x + w * 0.4, y + h * 0.3, w * 0.2, h * 0.12); }
+  },
+  wagon(o, x, y, w, h, g) {
+    ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.beginPath(); ctx.ellipse(x + w / 2, y + h * 0.9, w * 0.45, h * 0.1, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = C('#7a543b', g); ctx.beginPath(); ctx.moveTo(x + w * 0.1, y + h * 0.2); ctx.lineTo(x + w * 0.75, y + h * 0.2); ctx.lineTo(x + w * 0.7, y + h * 0.7); ctx.lineTo(x + w * 0.15, y + h * 0.7); ctx.fill();
+    ctx.strokeStyle = C('#4e3220', g); ctx.lineWidth = 2; for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(x + w * 0.12, y + h * (0.2 + i * 0.12)); ctx.lineTo(x + w * 0.73, y + h * (0.2 + i * 0.12)); ctx.stroke(); }
+    ctx.strokeStyle = '#2a2420'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + w * 0.3, y + h * 0.2); ctx.lineTo(x + w * 0.38, y + h * 0.45); ctx.stroke();
+    ctx.strokeStyle = C('#5f412d', g); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x + w * 0.75, y + h * 0.45); ctx.lineTo(x + w * 0.95, y + h * 0.4); ctx.stroke();
+    const wheel = (cx, cy, r, broken) => { ctx.strokeStyle = C('#3a2a22', g); ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy, r, broken ? 0.6 : 0, broken ? 5.6 : 7); ctx.stroke(); ctx.lineWidth = 1.5; for (let i = 0; i < 4; i++) { if (broken && i === 0) continue; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(i * 1.57) * r, cy + Math.sin(i * 1.57) * r); ctx.stroke(); } };
+    wheel(x + w * 0.85, y + h * 0.75, TS * 0.2, false);
+    wheel(x + w * 0.22, y + h * 0.78, TS * 0.28, true);
+    ctx.fillStyle = C('#3a3a42', g); ctx.fillRect(x + w * 0.55, y + h * 0.7, 6, 6);
+  },
+  debris(o, x, y, w, h, g, t) {
+    ctx.fillStyle = 'rgba(0,0,0,0.15)'; ctx.beginPath(); ctx.ellipse(x + w / 2, y + h * 0.85, w * 0.5, h * 0.14, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = C('#b8ab8a', g); ctx.beginPath(); ctx.moveTo(x, y + h * 0.85); ctx.quadraticCurveTo(x + w * 0.3, y + h * 0.1, x + w * 0.55, y + h * 0.35); ctx.quadraticCurveTo(x + w * 0.8, y + h * 0.1, x + w, y + h * 0.85); ctx.fill();
+    ctx.strokeStyle = C('#6a4a32', g); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x + w * 0.15, y + h * 0.6); ctx.lineTo(x + w * 0.7, y + h * 0.05); ctx.moveTo(x + w * 0.5, y + h * 0.7); ctx.lineTo(x + w * 0.95, y + h * 0.25); ctx.stroke();
+    ctx.fillStyle = C('#8f8a96', g); ctx.fillRect(x + w * 0.3, y + h * 0.6, 3, 8); ctx.fillRect(x + w * 0.62, y + h * 0.55, 3, 8);
+    if (S.revealed[o.id] && Math.sin(t * 3 + o.tx) > 0.2) star(x + w * 0.5, y + h * 0.45, TS * 0.08, 'rgba(200,235,255,0.95)');
+  },
+  spellshelf(o, x, y, w, h, g, t) {
+    ctx.fillStyle = C('#6a4a32', g); rr(x + 2, y - h * 0.7, w - 4, h * 1.6, 4); ctx.fill();
+    ctx.fillStyle = C('#4e3220', g); ctx.fillRect(x + 5, y - h * 0.6, w - 10, h * 0.6); ctx.fillRect(x + 5, y + h * 0.1, w - 10, h * 0.6);
+    const items = (S.shelf || []).slice(0, 6);
+    items.forEach((p, i) => { const d = SPELL_ITEMS[p.type]; const cx = x + w * (0.25 + (i % 3) * 0.25), cy = y + (i < 3 ? -h * 0.25 : h * 0.45);
+      ctx.fillStyle = d.shape === 'orb' ? '#cfe3ff' : d.shape === 'cube' ? '#ffb04a' : d.shape === 'rope' ? '#c9a46a' : '#f2e6ff';
+      if (d.shape === 'cube') ctx.fillRect(cx - 4, cy - 4, 8, 8); else { circ(cx, cy, 4.5); ctx.fill(); } });
+    if (!items.length) { ctx.fillStyle = 'rgba(255,240,200,0.25)'; ctx.fillRect(x + 8, y - h * 0.3, w - 16, 2); }
   },
   web(o, x, y, w, h, g) {
     const cx = x + w / 2, cy = y + h * 0.35, r = w * 0.4;
@@ -2676,7 +2993,9 @@ function startGame(fresh) {
   }
   // repair chain state from a save made mid-sequence
   if (S.flags.chainChip) { S.flags.chipsInHollow = true; if (!S.clues.find(c => c.id === 'chipmunks')) S.clues.push({ id: 'chipmunks', text: CLUES.chipmunks, done: false }); }
-  S.given = S.given || {}; S.cut = S.cut || {}; S.visited = S.visited || {};
+  S.given = S.given || {}; S.cut = S.cut || {}; S.visited = S.visited || {}; S.shelf = S.shelf || [];
+  if (S.map === 'keep' && !S.keepTurned) { S.px = 16.2; S.py = 15; }
+  if (S.map === 'keepyard' && !S.keepTurned) { S.px = 20.5; S.py = 3; } S.keepTurned = true;
   for (const z of allZones()) if (typeof S.zones[z.id] !== 'number') S.zones[z.id] = z.id === 'library' ? 0 : 1;
   S.booksSeen = S.booksSeen || {}; S.puz = S.puz || {}; S.statues = S.statues || {};
   if (S.gifts) { if (S.gifts.r1) S.given.honeycake = true; if (S.gifts.r2) S.given.dew = true; if (S.gifts.r3) S.given.button = true; }
