@@ -586,6 +586,12 @@ ANSWERS (Nov 28, Q&A):
     big food-crafting system. Since 5 fairies each need a different treat,
     use the renewable ones: honey, strawberry, inkberry, apple, berry tart,
     turnover (dew, honeycake and the button are one-of-a-kind, Fennel's).
+  - FAIRY GARDEN VEIL: Fennel opens it. The player has to ASK her, and she
+    needs enough kindness (S.favor), or she's unable.
+  - FOX TRADES for SHINY THINGS: shiny pebbles, colorful rocks and odd
+    bits of glass dug up in the quarries; a nice cup from the Keep's
+    kitchen; even a forestry book from the Keep that goes to Fox, not to
+    Owl's library. Keep planting shiny barter items as we build.
   - Thistledown logs: the sawmill doesn't want all three. Barnaby suggests
     carrying the extra one further south; it may have a use there (maybe a
     dam). Fennel always has a hint for this.
