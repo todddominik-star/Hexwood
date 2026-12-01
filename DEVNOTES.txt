@@ -492,6 +492,38 @@ NEEDS DESIGN NEXT (Todd to journal):
     formula waiting yet.
 
 
+TODD'S NOTES, NOV 30 - THE QUARRIES, SOFTEN, THE WAGON
+------------------------------------------------------
+Sketches (inspiration, not literal): docs/Copper_Quarry_sketch_2026-11-30.png
+and docs/Marble_Quarry_sketch_2026-11-30.png.
+  COPPER QUARRY: a big sandy bowl with copper-ore spots scattered through
+  it, roads curling in from the west and south, a stone ridge on the east
+  edge, trees around the outside, a small hut by the entrance road.
+  MARBLE QUARRY: a long curved gray pit with white marble veins in rows, a
+  road running up its middle, brambles at the entrance (west), trees and
+  grass around.
+ORE VEINS: darker, solid colors (copper; white with a gray undertone for
+  marble). Cast SOFTEN and the vein within 2 spaces of the hero lightens
+  and gets a little shimmer. Then "Mine Ore" appears (selection box), and
+  the hero gets 1-3 pieces, based on MINING SKILL, which rises slowly as
+  the pick gets used.
+SOFTEN SPELL: not too expensive, not too cheap; one pouch slot = a few
+  pieces of ore. Marble: the bramble arch needs 4-6 castings' worth.
+  Todd's idea: no enchanting of the spell itself; a dry powder. CRYSTALS
+  form in the quarry: pick them up like strawberries (carry 2-3). Ambrose
+  isn't sure what they are; Fennel knows: stones that carry magic. She
+  enchants the first one so you see it glow (white/blue turns gold/orange).
+  In the mortar an enchanted crystal makes 8 CRYSTAL SHARDS. One shard +
+  two dry ingredients (to pick) = one Soften powder.
+THE WAGON: one working wheel, one broken (Mend), one missing. FOX trades
+  the missing wheel and grease (he found the wheel before the hex) for a
+  SHINY GOBLET from the Keep (the dining room goblet!). The wagon rolls on
+  the road; near it, "Load" moves all ORE from the backpack into the
+  wagon (ore only). The hero pulls it; no animal hitched.
+BUG FIXED (Nov 30): the red and blue feathers were hidden inside the
+  smithy and leather shop. Moved out into the open, and they no longer
+  wait for the birds to be freed.
+
 v11 CHANGES (Nov 29)
 --------------------
 THE KEEP, TURNED: its great door now faces EAST, on a gatehouse at the
