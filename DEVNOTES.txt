@@ -520,6 +520,26 @@ THE WAGON: one working wheel, one broken (Mend), one missing. FOX trades
   SHINY GOBLET from the Keep (the dining room goblet!). The wagon rolls on
   the road; near it, "Load" moves all ORE from the backpack into the
   wagon (ore only). The hero pulls it; no animal hitched.
+ANSWERS (Nov 30):
+  - Crystals REGROW at the quarry, like feathers and berries.
+  - Soften's range = Seeker's range (around the caster; no distance magic
+    yet). It softens the vein patch near the hero.
+  - SOFTEN FORMULA agreed: 1 Crystal Shard + 1 Quarry Sand + 1 Hearth Ash,
+    mixed at the mortar (dry powder, not enchanted). Write gives Soften's
+    formula. Sand and crystals are in the Copper Quarry; ash from the hearth.
+    One enchanted crystal -> 8 shards (cut to 6 if too generous). Fennel
+    enchants the first crystal free; later ones cost a little kindness.
+  - Mining skill: 1 ore per vein at first; 2 possible after ~10 swings,
+    3 after ~30. Fennel says so when you improve.
+  - WEIGHT: the backpack holds 3 COPPER ORE or 1 MARBLE ORE. More needs
+    the wagon.
+  - FENNEL HINTS FOR THE WAGON: Fennel doesn't go into the Keep, so she may
+    not know about the wagon. Before the player has looked at it, she says
+    something like "Too heavy to carry much... something with wheels?"
+    After the player has looked at it: "That old wagon you found in the
+    Keep's storeroom..." (track a wagonSeen flag).
+  - Goblet: make sure the dining-room goblet can't be given away or used
+    up anywhere before Fox's trade.
 BUG FIXED (Nov 30): the red and blue feathers were hidden inside the
   smithy and leather shop. Moved out into the open, and they no longer
   wait for the birds to be freed.
