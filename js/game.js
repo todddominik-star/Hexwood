@@ -24,7 +24,7 @@ const vnoise = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x 
 
 // ================================================================ maps
 const SOLID_TILES = new Set(['#', 'w', 'D', 'T', 'B', 'b', 'R', 'h', 'O', 'H', '~', 'x', 'K', 't', 'P', 'L', 'S', 'W', 'q']);
-const OUTDOOR = ['out', 'road', 'village', 'westbank', 'crossroads', 'sunnylane', 'keepyard', 'westside', 'swamp'];
+const OUTDOOR = ['out', 'road', 'village', 'westbank', 'crossroads', 'sunnylane', 'keepyard', 'westside', 'swamp', 'cquarry'];
 const MAPS = {};
 function addMap(id, rows, dark) {
   MAPS[id] = { id, rows: rows.map(r => r.split('')), w: rows[0].length, h: rows.length, objs: OBJECTS.filter(o => o.map === id), solid: null };
@@ -44,6 +44,7 @@ addMap('keep', KEEP_MAP);
 addMap('westside', buildWestSide());
 addMap('swamp', buildClaySwamp());
 addMap('keeplow', KEEPLOW_MAP);
+addMap('cquarry', buildCopperQuarry());
 
 // ================================================================ state
 const SAVE_KEY = 'hexwood_save_v1';  // v2 keeps the same save slot
@@ -135,9 +136,25 @@ const G = {
   },
   burstAt(x, y, c) { burst(x, y, c, 24); },
   // how many of a gathered thing you can carry; the leather satchel doubles it
-  cap(k) { const base = { apple: 4, strawberry: 4, ironstone: 4, bark: 3, fungus: 4, resin: 3, silk: 3, honey: 2, bramble: 6 }[k] || 3; return base * (G.flag('bigSatchel') ? 2 : 1); },
+  cap(k) { if (k === 'copper') return 3; if (k === 'marble') return 1;   // ore is heavy: more needs the wagon
+    const base = { apple: 4, strawberry: 4, ironstone: 4, bark: 3, fungus: 4, resin: 3, silk: 3, honey: 2, bramble: 6, crystal: 3, sand: 4, shard: 8 }[k] || 3; return base * (G.flag('bigSatchel') ? 2 : 1); },
   openPuzzle(k) { openPuzzle(k); },
   openSignpost() { openSignpost(); },
+  veinAct(id) {
+    const o = OBJECTS.find(o => o.id === id);
+    if (veinMined(id)) return { label: 'Look at the rock', fn: () => G.say(['You\'ve dug this vein out for now. Copper creeps back into quarry rock, given time.']) };
+    if (!S.soft[id]) return { label: 'Look at the vein', fn: () => G.say(['A dark vein of copper ore running through hard red rock.', G.has('pick') ? 'Your pick just bounces off it. It needs softening first.' : 'Far too hard to dig with bare hands.']) };
+    if (!G.has('pick')) return { label: 'Look at the vein', fn: () => G.say(['The vein has gone soft and sparkly. You\'d need a pick to dig it out.']) };
+    return { label: '⛏️ Mine ore', fn: () => mineVein(o) };
+  },
+  crystalReady(id) { return !S.crys[id] || Date.now() - S.crys[id] > 3 * 60 * 1000; },
+  wagonFixAct() {
+    const seen = () => { if (!G.flag('wagonSeen')) { S.flags.wagonSeen = true; save(); } };
+    const ready = G.flag('wagonMended') && G.has('wheel') && G.has('grease') && G.count('planks') >= 2;
+    if (ready) return { label: 'Fix up the wagon', fn: () => { G.take('wheel'); G.take('grease'); G.take('planks', 2); S.flags.wagonFixed = true; S.wagon = { map: 'keeplow', x: 2.5, y: 10.8, ore: 0, pulling: true }; rebuildSolids(); save(); chime(3); burst(2.5, 10, '#fff3b0', 24);
+      G.say(['You fit the new wheel, slather the axles with grease, and nail two planks along the split sides.', 'The wagon rolls! Smooth and quiet. You take hold of the handle.', '(The wagon follows you now. Tap it to load ore, or to let go.)']); } };
+    return { label: 'Look at the wagon', fn: () => { seen(); G.say(['An ore wagon with three wheel posts: one steering wheel up front, two behind. The front wheel is fine. One back wheel is cracked' + (G.flag('wagonMended') ? ' (mended now!)' : '') + ', and the other is missing altogether.', 'The axles are dry as bone and the side boards are split. It needs a wheel, grease, and two planks.'].concat(G.flag('wagonMended') ? [] : ['That cracked wheel could be fixed with the right magic.'])); } };
+  },
   tentsMended() { return [0, 1, 3].every(i => G.flag('tentM' + i)); },
   stairsDownAct() {
     if (G.flag('stairsMended')) return { label: '⬇ Stairs down', fn: () => G.goMap('keeplow', 9, 3.6) };
@@ -146,10 +163,13 @@ const G = {
     return { label: '⬇ Look down the stairs', fn: () => G.say(['The stairs down are broken. Several steps have rotted clean through, and it\'s a long drop into the dark.', 'A couple of planks would cover the gap, if something could hold them in place.']) };
   },
   foxAct() {
+    if (G.flag('foxFree') && G.has('goblet') && !G.flag('foxTrade')) return { label: 'Show Fox the goblet', fn: () => choice('FOX: Oh... OH. Is that silver? Look at it shine! I have a wagon wheel and a pot of grease. Found them before the hex. They\'re yours, for that goblet.', ['Trade the goblet', 'Not yet'], k => {
+      if (k) return; G.take('goblet'); G.give('wheel'); G.give('grease'); S.flags.foxTrade = true; save(); chime(2); G.say(['FOX: Pleasure doing business! Mind the grease. It gets everywhere.', '☸️ You got a Wagon Wheel and a Pot of Grease!']); }) };
     if (G.flag('foxFree')) return { label: 'Talk to Fox', fn: () => {
       const dug = [0, 1, 2].filter(i => G.flag('pileDug' + i)).length;
       const noCopper = !G.has('copper') && !G.has('copperdust') && !S.pouch.some(p => p.type === 'carryrope') && !S.shelf.some(p => p.type === 'carryrope');
       if (!G.flag('gateOpen') && dug >= 2 && noCopper) { G.give('copper'); G.say(['FOX: Lost your copper? Hmm. Here, I found another lump by the tents. Shiny, but not MY kind of shiny.', 'FOX: Don\'t waste it, now. That quarry gate won\'t open itself.']); return; }
+      if (!G.flag('foxTrade')) { G.say(['FOX: The fire\'s still warm. That\'s all I ask. Well, that and shiny things.', 'FOX: I\'ve got a wagon wheel in my tent, and a pot of grease. Found them before the hex. I\'d trade them for something really shiny. Silver, maybe. A cup, a goblet... something from that big building over there.']); if (!G.flag('wagonSeen')) S.flags.foxWheel = true; return; }
       G.say(['FOX: The fire\'s still warm. That\'s all I ask.', 'FOX: Well, that and shiny things. If you ever find pretty pebbles, bits of colored glass, a nice cup... bring them by. I collect. We could trade.', '(Trading with Fox comes in a later version.)']);
     } };
     if (!G.flag('westFire')) return { label: 'Look at the fox', fn: () => G.say(['A gray fox, curled up asleep in front of a tent, nose tucked under its tail. It shivers in its sleep.', 'Its hex feels tangled up with this cold, broken camp. Your un-hex just slides off.']) };
@@ -252,7 +272,7 @@ const G = {
 };
 
 // ================================================================ zones
-function allZones() { return [].concat(ZONES.hut, ZONES.cellar, ZONES.out, ZONES.road, ZONES.village, ZONES.westbank, ZONES.library, ZONES.crossroads, ZONES.sunnylane, ZONES.keepyard, ZONES.keep, ZONES.westside, ZONES.swamp, ZONES.keeplow); }
+function allZones() { return [].concat(ZONES.hut, ZONES.cellar, ZONES.out, ZONES.road, ZONES.village, ZONES.westbank, ZONES.library, ZONES.crossroads, ZONES.sunnylane, ZONES.keepyard, ZONES.keep, ZONES.westside, ZONES.swamp, ZONES.keeplow, ZONES.cquarry); }
 function zoneAt(map, x, y) {
   const list = ZONES[map];
   for (const z of list) { const r = z.rect; if (x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]) return z; }
@@ -599,6 +619,7 @@ function useSpell(i) {
   closePanel();
   if (carrying) { say(['You can\'t cast anything else while you\'re carrying something. Let go first.']); return; }
   if (item.type === 'carryrope') return castCarry(i);
+  if (item.type === 'softpowder') return castSoften(i);
   if (item.type === 'writepowder') return castWrite(i);
   if (item.charges <= 0) { say([`Your ${def.name} is dark. Recharge it at the hut hearth.`]); return; }
   if (item.type === 'lightorb') {
@@ -629,6 +650,48 @@ function useSpell(i) {
     save();
   }
 }
+// ---------------------------------------------------------------- Soften and mining
+const VEIN_REGROW = 4 * 60 * 1000;
+function veinMined(id) { return S.veins[id] && Date.now() - S.veins[id] < VEIN_REGROW; }
+function castSoften(i) {
+  const near = MAPS[S.map].objs.filter(o => o.ore && !veinMined(o.id) && Math.hypot(S.px - (o.tx + 0.5), S.py - (o.ty + 0.5)) < 3.6);
+  if (!near.length) { say(['You hold the powder ready... but there\'s no ore vein close enough to soften.', '(Stand within a few steps of a dark vein of ore, then cast.)']); return; }
+  const it = S.pouch[i]; it.charges--; if (it.charges <= 0) S.pouch.splice(i, 1);
+  near.forEach(o => { S.soft[o.id] = true; burst(o.tx + 0.5, o.ty + 0.4, '#ffe9b0', 16); });
+  sparkleSound(); save();
+  say(['You scatter the dry, glittering powder. It settles over the rock... and the dark veins nearby go pale and soft, sparkling like sugar.', near.length > 1 ? `${near.length} veins are soft enough to dig.` : 'One vein is soft enough to dig.']);
+  if (revealPage('soften')) setTimeout(() => learned('soften'), 1500);
+}
+function mineVein(o) {
+  const have = G.count(o.ore), cap = G.cap(o.ore);
+  if (have >= cap) { say(['Your pack is already as heavy as you can manage. Ore weighs a lot!', F('wagonFixed') ? 'Load what you have into the wagon first.' : 'To haul more, you\'d need something with wheels.']); return; }
+  S.mineSkill++;
+  const sk = S.mineSkill, n = 1 + (sk >= 10 && Math.random() < 0.5 ? 1 : 0) + (sk >= 30 && Math.random() < 0.4 ? 1 : 0);
+  const got = Math.min(n, cap - have);
+  G.give(o.ore, got); S.veins[o.id] = Date.now(); delete S.soft[o.id];
+  burst(o.tx + 0.5, o.ty + 0.5, '#d98a4a', 18); blip(220); setTimeout(() => blip(260), 140); rebuildSolids(); save();
+  if (!G.flag('cquarryColor')) { S.flags.cquarryColor = true; G.setZone('cquarry', 0); save(); setTimeout(() => notice('⛏️ The first ore in years! The quarry seems to wake up and remember what it\'s for. Color floods back over the sand.'), 1200); }
+  toast(`⛏️ ${got} copper ore` + (got < n ? '. Your pack is full! The rest stays in the rock.' : '!'), 3500);
+  if (sk === 10) setTimeout(() => notice('⛏️ You\'re getting the hang of the pick. Sometimes you\'ll dig out more ore now.'), 1500);
+  if (sk === 30) setTimeout(() => notice('⛏️ You swing the pick like a real miner now. Even more ore per vein!'), 1500);
+}
+// The ore wagon: once fixed, it follows you when you pull it.
+function wagonNear() { return S.wagon && S.wagon.map === S.map && Math.hypot(S.px - S.wagon.x, S.py - S.wagon.y) < 1.4; }
+function wagonAct() {
+  const w = S.wagon, opts = [];
+  if (G.count('copper')) opts.push([`Load ore (${G.count('copper')})`, () => { const n = Math.min(G.count('copper'), 30 - w.ore); G.take('copper', n); w.ore += n; blip(300); save(); toast(`🛒 ${n} copper ore into the wagon. It holds ${w.ore}.`); }]);
+  if (w.ore && S.map === 'village' && Math.hypot(S.px - 11, S.py - 18.5) < 4.5) opts.push([`Unload at the smithy (${w.ore})`, () => { S.oreBin += w.ore; const n = w.ore; w.ore = 0; save(); say([`You tip ${n} copper ore into the big bin beside the smithy.`, 'BRUNO: Now that\'s a load! I\'ll keep it in my bin for you. Anything you have me make with copper, I\'ll take from here first.']); }]);
+  opts.push([w.pulling ? 'Let go of the wagon' : 'Pull the wagon', () => { w.pulling = !w.pulling; save(); toast(w.pulling ? '🛒 You take hold of the wagon handle.' : '🛒 You set the wagon down.'); }]);
+  if (opts.length === 1) return { label: opts[0][0], fn: opts[0][1] };
+  return { label: '🛒 The ore wagon', fn: () => choice(`The ore wagon. ${w.ore ? 'It holds ' + w.ore + ' copper ore.' : 'It\'s empty.'}`, opts.map(o => o[0]).concat(['Never mind']), k => { if (k < opts.length) opts[k][1](); }) };
+}
+function updateWagon() {
+  const w = S.wagon; if (!w || !w.pulling) return;
+  if (w.map !== S.map) { w.map = S.map; w.x = S.px - 0.9; w.y = S.py + 0.4; }
+  const d = Math.hypot(S.px - w.x, S.py - w.y);
+  if (d > 1.15) { const k = (d - 1.15) / d; w.x += (S.px - w.x) * k; w.y += (S.py - w.y) * k; }
+}
+
 // ---------------------------------------------------------------- Carry (one heavy thing per charm; the rope stays)
 let carrying = null;
 const GATE = { hx: 29.5, hy: 12.05, len: 3.9 };
@@ -737,6 +800,8 @@ function mendThing(o) {
   } else if (o.id === 'kstairsdown') {
     G.setZone('keeplow', 0);
     say(['The powder sinks into the new planks and they knit into the old steps, solid as stone.', 'The way down is open.']);
+  } else if (o.id === 'wagon') {
+    say(['The cracked wheel knits itself whole, spokes and all. One wheel down... one still to find.']);
   } else if (o.id === 'brokenpick') {
     say(['The split handle seals itself and the iron head tightens with a click. A fine pick, good as new.']);
   } else if (o.id === 'fountain') {
@@ -1003,7 +1068,7 @@ function smartHint() {
   if (F('leatherMended') && !F('bigPouch') && G.count('fungus') < 3) T.push({ map: 'road', x: 5.5, y: 4.5, text: 'Rufus needs tinder fungus. Shelf mushrooms grow on the dead trees.' });
   if (F('frogsSang') && (!F('islandWisp') || !F('pearlTaken'))) at('islandwisp', 'The frogs\' clue... lily pads in the pond. Hop across to the island!');
   // never point at places you can't reach yet
-  const reachable = (m) => m === null || (m !== 'westbank' || F('bridgeMended')) && (m !== 'keep' || F('keepOpen')) && (m !== 'keeplow' || F('stairsMended')) && (!['crossroads', 'sunnylane', 'keepyard', 'westside', 'swamp'].includes(m) || S.visited[m]);
+  const reachable = (m) => m === null || (m !== 'westbank' || F('bridgeMended')) && (m !== 'keep' || F('keepOpen')) && (m !== 'keeplow' || F('stairsMended')) && (!['crossroads', 'sunnylane', 'keepyard', 'westside', 'swamp', 'cquarry'].includes(m) || S.visited[m]);
   for (let i = T.length - 1; i >= 0; i--) if (!reachable(T[i].map)) T.splice(i, 1);
   if (S.visited.village && !F('libOpen')) at('library', 'The Owl\'s Library door has a picture puzzle on it. Swap the little squares until the picture is whole.');
   if (S.visited.village && !F('craftsDoor')) at('crafts', 'The craft shop\'s lock is a puzzle of rings and rods. Turn the tiles until every line connects.');
@@ -1055,6 +1120,33 @@ function smartHint() {
       pri = false;
     }
   }
+  if (F('gateOpen') && !S.visited.cquarry) T.push({ map: 'westside', x: 30.5, y: 13.5, text: 'The quarry gate is open! The Copper Quarry is just past it.' });
+  if (S.visited.cquarry) {
+    const softens = S.pouch.some(p => p.type === 'softpowder') || S.shelf.some(p => p.type === 'softpowder');
+    if (!pg.soften) {
+      if (has('shard') && has('wisp')) now('Those crystal shards are bursting with magic. Cast Write with a Wisp Feather. I think a new spell is waiting!');
+      else if (has('glowcrystal')) at('mortar', 'Grind that glowing crystal at the mortar. It should break into lots of little shards.');
+      else if (has('crystal')) now(F('firstCrystal') ? 'Bring me a quarry crystal and choose Enchant, and I\'ll fill it with magic.' : 'A quarry crystal! Those can hold magic, you know. Tap me and choose Enchant. I\'ll do your first one for free!');
+      else if (!has('shard')) at('cr0', 'Those little crystals in the quarry sparkle with magic. Pick one!');
+    } else if (!softens) {
+      pri = true;
+      if (!has('shard')) { if (has('glowcrystal')) at('mortar', 'Grind the glowing crystal into shards at the mortar.'); else if (has('crystal')) now('Bring me a quarry crystal to enchant. Then the mortar breaks it into shards.'); else at('cr0', 'Soften needs a crystal shard. Pick a quarry crystal first.'); }
+      if (!has('sand')) at('sandpile0', 'Soften needs quarry sand. Scoop some from a sand pile.');
+      if (!has('ash')) at('hearth', 'Soften needs a pinch of hearth ash.');
+      if (has('shard') && has('sand') && has('ash')) at('mortar', 'Grind a shard, sand and ash together at the mortar. That\'s Soften!');
+      pri = false;
+    } else if (!has('pick')) at('brokenpick', 'Soft ore still needs digging out. Remember that pick in the Keep\'s storeroom?');
+    else if (!S.mineSkill) at('cv4', 'Stand near a dark ore vein, cast Soften, then dig with your pick!');
+    if (G.count('copper') >= G.cap('copper') && !F('wagonFixed')) now(F('wagonSeen') ? 'Your pack is full of ore! That old wagon you found in the Keep\'s storeroom could haul a lot more.' : 'Ore is so heavy! You can\'t carry much. You\'d need something with wheels.');
+  }
+  if (F('wagonSeen') && !F('wagonFixed')) {
+    if (!F('foxTrade')) { if (F('foxFree')) at('fox', has('goblet') ? 'Fox loves shiny things. That silver goblet would make him very happy... ask him about a wagon wheel!' : 'That wagon you found is missing a wheel. Fox collects all sorts of things. Ask him!'); }
+    else if (!F('wagonMended')) at('wagon', 'The wagon\'s cracked wheel needs Mend Powder.');
+    else if (G.count('planks') < 2) at('mill', 'Fixing up the wagon will take two planks as well. Barnaby has them.');
+    else at('wagon', 'You have the wheel, the grease and the planks. Go fix up the wagon!');
+  }
+  if (F('foxWheel') && !F('foxTrade') && has('goblet')) at('fox', 'Fox wanted something silver and shiny for his wagon wheel. That goblet!');
+  if (S.wagon && S.wagon.ore >= 6 && S.map !== 'village') now('That\'s a good load of ore! Bruno at the smithy would store it for you.');
   if (!T.length) return ['FENNEL: Explore! Watch for shimmers and glows. Something is always hiding.', 'FENNEL: And bring me treats from your travels. Kindness makes my magic stronger.'];
   const fp = fennelPos();
   const dist = (t) => (t.pri ? -100 : 0) + (t.map === null ? -1 : t.map === S.map ? Math.hypot(t.x - S.px, t.y - S.py) : 60 + Math.hypot(t.x - fp.x, t.y - fp.y));
@@ -1128,6 +1220,7 @@ function findActs() {
     if (o.id === 'fairy') { d = Math.hypot(S.px - (o.tx + 0.5), S.py - (o.ty + 0.4)) - 0.3; }
     if (d < 0.95) out.push({ d, a, x: o.tx, y: o.ty, w: o.tw, h: o.th, id: o.id });
   }
+  if (wagonNear()) out.push({ d: Math.hypot(S.px - S.wagon.x, S.py - S.wagon.y), a: wagonAct(), x: S.wagon.x - 0.75, y: S.wagon.y - 0.7, w: 1.5, h: 1, id: 'wagonx' });
   for (let ty = Math.floor(S.py) - 1; ty <= Math.floor(S.py) + 1; ty++) for (let tx = Math.floor(S.px) - 1; tx <= Math.floor(S.px) + 1; tx++) {
     const c = m.rows[ty] && m.rows[ty][tx];
     if (c !== 'K' && c !== 't' && c !== 'P') continue;
@@ -1343,12 +1436,14 @@ function openStation(st, backTo) {
   let html = '';
   if (['bakery', 'smithy', 'mill', 'leather', 'paper', 'crafts'].includes(st) && !list.length) html += '<p class="muted">Nothing to trade right now.</p>';
   if (!list.length) html += '<p class="muted">Nothing you know how to make here yet.</p>';
+  const have = (k) => G.count(k) + (st === 'smithy' && k === 'copper' ? S.oreBin || 0 : 0);
+  if (st === 'smithy' && S.oreBin) html += `<p class="muted small">⚒️ Bruno's ore bin: ${S.oreBin} copper ore of yours.</p>`;
   list.forEach(r => {
-    const ok = Object.keys(r.needs).every(k => G.has(k, r.needs[k]));
+    const ok = Object.keys(r.needs).every(k => have(k) >= r.needs[k]);
     const out = r.special ? { icon: r.icon, name: r.label } : r.makes ? { icon: ITEMS[r.makes].icon, name: ITEMS[r.makes].name + (r.n ? ' ×' + r.n : '') } : SPELL_ITEMS[r.spell];
     const known = r.spell ? (S.pages[r.page].cast ? out.name : ({ orb: 'an unknown orb', powder: 'an unknown powder', cube: 'an unknown cube', rope: 'an unknown rope charm' }[out.shape])) : out.name;
     html += `<div class="recipe"><div class="out">${out.icon} ${r.verb} → ${known}</div><div class="needs">` +
-      Object.keys(r.needs).map(k => `<span class="${G.has(k, r.needs[k]) ? 'have' : 'miss'}">${ITEMS[k].icon} ${ITEMS[k].name} ${G.count(k)}/${r.needs[k]}</span>`).join('') + '</div>';
+      Object.keys(r.needs).map(k => `<span class="${have(k) >= r.needs[k] ? 'have' : 'miss'}">${ITEMS[k].icon} ${ITEMS[k].name} ${have(k)}/${r.needs[k]}</span>`).join('') + '</div>';
     // shortcut: missing a ground ingredient that you can grind right next door
     if (st === 'bench' && S.map === 'hut') Object.keys(r.needs).forEach(k => {
       if (G.has(k, r.needs[k])) return;
@@ -1372,8 +1467,11 @@ function openStation(st, backTo) {
 }
 function make(id, backTo) {
   const r = RECIPES.find(r => r.id === id);
-  if (!Object.keys(r.needs).every(k => G.has(k, r.needs[k]))) return;
-  if (r.station === 'fairy' && (S.favor || 0) < 1) { closePanel(); say(fennelTired()); return; }
+  const binOre = r.station === 'smithy' ? S.oreBin || 0 : 0;
+  if (!Object.keys(r.needs).every(k => G.count(k) + (k === 'copper' ? binOre : 0) >= r.needs[k])) return;
+  if (binOre && r.needs.copper) { const fromBin = Math.min(binOre, r.needs.copper); S.oreBin -= fromBin; G.give('copper', fromBin); }
+  const freeOne = r.free && r.free();
+  if (r.station === 'fairy' && !freeOne && (S.favor || 0) < 1) { closePanel(); say(fennelTired()); return; }
   if (r.spell && S.pouch.length >= (S.pouchMax || 6)) { closePanel(); say(['Your pouch is full.']); return; }
   if (r.special === 'satchel') {
     Object.keys(r.needs).forEach(k => G.take(k, r.needs[k]));
@@ -1399,7 +1497,8 @@ function make(id, backTo) {
     return;
   }
   Object.keys(r.needs).forEach(k => { if (!(r.keep || []).includes(k)) G.take(k, r.needs[k]); });
-  if (r.station === 'fairy') S.favor--;
+  if (r.station === 'fairy' && !freeOne) S.favor--;
+  if (r.id === 'enchcrystal') S.flags.firstCrystal = true;
   if (S.map === 'hut') burst(S.px, S.py - 0.5, '#fff3b0', 12);
   if (r.makes === 'machete') { G.give('machete'); S.flags.macheteGot = true; save(); closePanel(); chime(3); say(['Bruno hammers, quenches, and polishes. He hands you a fine machete with a bark-wrapped grip.', 'BRUNO: For vines and brambles. Not fingers.', '(You can cut thickets, vines and weeds now.)']); return; }
   if (['smithy', 'mill', 'leather', 'paper', 'crafts'].includes(r.station)) {
@@ -1765,6 +1864,7 @@ function update(dt) {
     if (fadeDir < 0 && fade <= 0) { fade = 0; fadeDir = 0; }
   }
   if (carrying && !paused) updateCarry(dt);
+  if (!paused) updateWagon();
   if (!paused && !seeker) {
     const [mx, my] = moveInput();
     if ((mx || my) && !(carrying && carrying.mode === 'position')) {
@@ -1800,13 +1900,14 @@ const EXITS = [
   ['westbank', 'S', 10, 15, 'sunnylane', 8.5, 0.9], ['sunnylane', 'N', 6, 11, 'westbank', 12.5, -0.9],
   ['sunnylane', 'S', 13, 18, 'keepyard', 15.5, 0.9], ['keepyard', 'N', 13, 18, 'sunnylane', 15.5, -0.9],
   ['keepyard', 'E', 12, 16, 'westside', 0.9, 13.5], ['westside', 'W', 11, 16, 'keepyard', -0.9, 14.5],
+  ['westside', 'E', 11, 16, 'cquarry', 0.9, 13.5, () => G.flag('gateOpen')], ['cquarry', 'W', 11, 16, 'westside', -0.9, 13.5],
   ['westside', 'S', 13, 18, 'swamp', 15.5, 0.9], ['swamp', 'N', 13, 18, 'westside', 15.5, -0.9],
 ];
 function edgeExits() {
   if (fadeDir || paused) return;
   const m = MAPS[S.map];
-  for (const [from, edge, a, b, to, x, y] of EXITS) {
-    if (from !== S.map) continue;
+  for (const [from, edge, a, b, to, x, y, ok] of EXITS) {
+    if (from !== S.map || (ok && !ok())) continue;
     const along = edge === 'N' || edge === 'S' ? S.px : S.py;
     if (along < a || along > b) continue;
     const hit = edge === 'W' ? S.px < 0.45 : edge === 'E' ? S.px > m.w - 0.45 : edge === 'N' ? S.py < 0.45 : S.py > m.h - 0.45;
@@ -1900,6 +2001,10 @@ function render(t) {
   }
   creatures.forEach(c => { if (!c.gone) list.push({ y: c.y + 0.2, f: () => drawCreature(c, t) }); });
   list.push({ y: S.py + 0.3, f: () => drawHero(t) });
+  if (S.wagon && S.wagon.map === S.map) { const w = S.wagon; list.push({ y: w.y + 0.3, f: () => {
+    const wx = w.x * TS - camX - TS * 0.75, wy = w.y * TS - camY - TS * 0.75;
+    if (w.pulling) { ctx.strokeStyle = '#6a4a32'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(wx + TS * 1.4, wy + TS * 0.55); ctx.lineTo(S.px * TS - camX, S.py * TS - camY - TS * 0.1); ctx.stroke(); }
+    DRAW.wagon({ fixed: true, ore: w.ore }, wx, wy, TS * 1.5, TS, 0, t); } }); }
   if (OUTDOOR.includes(S.map) && S.fairyOut && fairyRT) list.push({ y: fairyRT.y + 1, f: () => DRAW.fairy(null, fairyRT.x * TS - camX - TS / 2, fairyRT.y * TS - camY - TS * 0.4, TS, TS, 0, t) });
   list.sort((a, b) => a.y - b.y).forEach(i => i.f());
 
@@ -2041,6 +2146,12 @@ function drawTile(m, tx, ty, x, y, g, t) {
       ctx.strokeStyle = C('#6f6a78', g); ctx.lineWidth = 1.5;
       for (let r = 0; r < 3; r++) { const yy = y + r * TS / 3; ctx.beginPath(); ctx.moveTo(x, yy); ctx.lineTo(x + TS, yy); ctx.stroke(); const off = (r + tx) % 2 ? TS / 2 : 0; ctx.beginPath(); ctx.moveTo(x + off + TS / 4, yy); ctx.lineTo(x + off + TS / 4, yy + TS / 3); ctx.stroke(); }
       if (m.rows[ty + 1] && m.rows[ty + 1][tx] !== 'S') { ctx.fillStyle = C('#6f6a78', g); ctx.fillRect(x, y + TS - 5, TS + 1, 5); }
+      break;
+    }
+    case 'Y': {
+      ctx.fillStyle = C('#e2c27a', g); ctx.fillRect(x, y, TS + 1, TS + 1);
+      ctx.fillStyle = C('#cfa95e', g); for (let i = 0; i < 4; i++) { circ(x + TS * hash(tx + i, ty * 3), y + TS * hash(ty + i, tx * 7), 1.5); ctx.fill(); }
+      if (hash(tx, ty) > 0.7) { ctx.strokeStyle = C('#d4b06a', g); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x + TS * 0.5, y + TS * 0.9, TS * 0.35, 3.6, 5.8); ctx.stroke(); }
       break;
     }
     case 'm': {
@@ -2695,6 +2806,39 @@ const DRAW = {
     else { ctx.strokeStyle = '#2a2a2a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + w * 0.3, y + h * 0.05); ctx.lineTo(x + w * 0.45, y + h * 0.2); ctx.lineTo(x + w * 0.4, y + h * 0.33); ctx.stroke(); }
   },
   none() {},
+  vein(o, x, y, w, h, g, t) {
+    const mined = veinMined(o.id), soft = S.soft[o.id];
+    ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.beginPath(); ctx.ellipse(x + w / 2, y + h * 0.88, w * 0.48, h * 0.14, 0, 0, 7); ctx.fill();
+    if (mined) { ['#a8968a', '#8f7e72', '#b8a698'].forEach((c, i) => { ctx.fillStyle = c; circ(x + w * (0.25 + i * 0.25), y + h * (0.7 - (i % 2) * 0.12), w * 0.14); ctx.fill(); }); return; }
+    const rg = ctx.createRadialGradient(x + w * 0.35, y + h * 0.2, 2, x + w / 2, y + h * 0.5, w * 0.6);
+    rg.addColorStop(0, soft ? '#f2c89a' : '#8a5a44'); rg.addColorStop(1, soft ? '#c98a5e' : '#4e2e22');
+    ctx.fillStyle = rg; ctx.beginPath(); ctx.moveTo(x + w * 0.05, y + h * 0.85); ctx.lineTo(x + w * 0.15, y + h * 0.2); ctx.lineTo(x + w * 0.45, y - h * 0.05); ctx.lineTo(x + w * 0.85, y + h * 0.15); ctx.lineTo(x + w * 0.97, y + h * 0.85); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = soft ? '#ffd7a0' : '#c8743a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x + w * 0.2, y + h * 0.6); ctx.quadraticCurveTo(x + w * 0.45, y + h * 0.3, x + w * 0.8, y + h * 0.45); ctx.stroke();
+    ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + w * 0.35, y + h * 0.75); ctx.lineTo(x + w * 0.6, y + h * 0.6); ctx.stroke();
+    if (soft) for (let i = 0; i < 4; i++) { const k = (t * 1.2 + i / 4) % 1; if (Math.sin(t * 5 + i * 2 + o.tx) > 0.3) star(x + w * (0.2 + hash(i, o.tx) * 0.6), y + h * (0.1 + hash(o.ty, i) * 0.6), TS * 0.06 * (1 - k * 0.5), 'rgba(255,250,220,0.95)'); }
+  },
+  crystal(o, x, y, w, h, g, t) {
+    ctx.fillStyle = 'rgba(0,0,0,0.12)'; ctx.beginPath(); ctx.ellipse(x + w / 2, y + h * 0.85, w * 0.25, h * 0.08, 0, 0, 7); ctx.fill();
+    [[-0.12, 0.5, 0.18], [0.1, 0.62, 0.14], [0, 0.75, 0.2]].forEach(([dx, hh, ww]) => {
+      const cx = x + w * (0.5 + dx), by = y + h * 0.85;
+      const gr = ctx.createLinearGradient(cx - w * ww, 0, cx + w * ww, 0); gr.addColorStop(0, '#eaf6ff'); gr.addColorStop(1, '#9cc8ea');
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(cx - w * ww / 2, by); ctx.lineTo(cx - w * ww / 2, by - h * hh * 0.7); ctx.lineTo(cx, by - h * hh); ctx.lineTo(cx + w * ww / 2, by - h * hh * 0.7); ctx.lineTo(cx + w * ww / 2, by); ctx.fill(); });
+    if (Math.sin(t * 2.5 + o.tx) > 0.5) star(x + w * 0.48, y + h * 0.2, TS * 0.07, 'rgba(255,255,255,0.95)');
+  },
+  sandpile(o, x, y, w, h, g) {
+    ctx.fillStyle = 'rgba(0,0,0,0.12)'; ctx.beginPath(); ctx.ellipse(x + w / 2, y + h * 0.88, w * 0.48, h * 0.12, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#ecd08e'; ctx.beginPath(); ctx.moveTo(x, y + h * 0.88); ctx.quadraticCurveTo(x + w * 0.5, y - h * 0.2, x + w, y + h * 0.88); ctx.fill();
+    ctx.fillStyle = '#d4b06a'; for (let i = 0; i < 6; i++) { circ(x + w * (0.25 + hash(i, 3) * 0.5), y + h * (0.4 + hash(3, i) * 0.4), 1.5); ctx.fill(); }
+    ctx.fillStyle = '#8f8a96'; ctx.save(); ctx.translate(x + w * 0.8, y + h * 0.3); ctx.rotate(0.6); ctx.fillRect(-2, -h * 0.35, 4, h * 0.5); ctx.fillRect(-6, h * 0.12, 12, 8); ctx.restore();
+  },
+  minershut(o, x, y, w, h, g) {
+    ctx.fillStyle = 'rgba(30,40,20,0.25)'; ctx.beginPath(); ctx.ellipse(x + w / 2, y + h * 0.95, w * 0.55, h * 0.12, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#a8a29a'; ctx.fillRect(x + w * 0.08, y + h * 0.05, w * 0.84, h * 0.9);
+    ctx.strokeStyle = '#8a847c'; ctx.lineWidth = 1; for (let r = 0; r < 5; r++) { ctx.beginPath(); ctx.moveTo(x + w * 0.08, y + h * (0.2 + r * 0.17)); ctx.lineTo(x + w * 0.92, y + h * (0.2 + r * 0.17)); ctx.stroke(); }
+    ctx.fillStyle = '#8a4f36'; ctx.beginPath(); ctx.moveTo(x - w * 0.02, y + h * 0.1); ctx.lineTo(x + w / 2, y - h * 0.6); ctx.lineTo(x + w * 1.02, y + h * 0.1); ctx.fill();
+    ctx.fillStyle = '#5f412d'; rr(x + w * 0.42, y + h * 0.4, w * 0.16, h * 0.55, 4); ctx.fill();
+    ctx.fillStyle = '#5a6a78'; ctx.fillRect(x + w * 0.16, y + h * 0.35, w * 0.16, h * 0.22); ctx.fillRect(x + w * 0.68, y + h * 0.35, w * 0.16, h * 0.22);
+  },
   kcupboard(o, x, y, w, h, g) {
     ctx.fillStyle = C('#7a543b', g); rr(x + 2, y - h * 0.9, w - 4, h * 1.85, 4); ctx.fill();
     for (let i = 0; i < 3; i++) { ctx.fillStyle = C('#8a6448', g); rr(x + 6 + i * (w - 8) / 3, y - h * 0.8, (w - 8) / 3 - 4, h * 0.75, 3); ctx.fill(); rr(x + 6 + i * (w - 8) / 3, y + h * 0.05, (w - 8) / 3 - 4, h * 0.7, 3); ctx.fill();
@@ -2762,7 +2906,9 @@ const DRAW = {
     ctx.strokeStyle = C('#5f412d', g); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x + w * 0.75, y + h * 0.45); ctx.lineTo(x + w * 0.95, y + h * 0.4); ctx.stroke();
     const wheel = (cx, cy, r, broken) => { ctx.strokeStyle = C('#3a2a22', g); ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy, r, broken ? 0.6 : 0, broken ? 5.6 : 7); ctx.stroke(); ctx.lineWidth = 1.5; for (let i = 0; i < 4; i++) { if (broken && i === 0) continue; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(i * 1.57) * r, cy + Math.sin(i * 1.57) * r); ctx.stroke(); } };
     wheel(x + w * 0.85, y + h * 0.75, TS * 0.2, false);
-    wheel(x + w * 0.22, y + h * 0.78, TS * 0.28, true);
+    wheel(x + w * 0.22, y + h * 0.78, TS * 0.28, !o.fixed && !G.flag('wagonMended'));
+    if (o.fixed) { wheel(x + w * 0.5, y + h * 0.8, TS * 0.28, false);
+      if (o.ore) for (let i = 0; i < Math.min(9, Math.ceil(o.ore / 2)); i++) { ctx.fillStyle = i % 2 ? '#b8683e' : '#d98a4a'; circ(x + w * (0.22 + (i % 5) * 0.11), y + h * (0.22 - Math.floor(i / 5) * 0.1), TS * 0.09); ctx.fill(); } }
     ctx.fillStyle = C('#3a3a42', g); ctx.fillRect(x + w * 0.55, y + h * 0.7, 6, 6);
   },
   debris(o, x, y, w, h, g, t) {
@@ -2993,7 +3139,7 @@ function startGame(fresh) {
   }
   // repair chain state from a save made mid-sequence
   if (S.flags.chainChip) { S.flags.chipsInHollow = true; if (!S.clues.find(c => c.id === 'chipmunks')) S.clues.push({ id: 'chipmunks', text: CLUES.chipmunks, done: false }); }
-  S.given = S.given || {}; S.cut = S.cut || {}; S.visited = S.visited || {}; S.shelf = S.shelf || [];
+  S.given = S.given || {}; S.cut = S.cut || {}; S.visited = S.visited || {}; S.shelf = S.shelf || []; S.crys = S.crys || {}; S.veins = S.veins || {}; S.soft = S.soft || {}; S.mineSkill = S.mineSkill || 0; S.oreBin = S.oreBin || 0;
   if (S.map === 'keep' && !S.keepTurned) { S.px = 16.2; S.py = 15; }
   if (S.map === 'keepyard' && !S.keepTurned) { S.px = 20.5; S.py = 3; } S.keepTurned = true;
   for (const z of allZones()) if (typeof S.zones[z.id] !== 'number') S.zones[z.id] = z.id === 'library' ? 0 : 1;

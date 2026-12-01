@@ -5,7 +5,7 @@ Todd: add your own notes anywhere (the TODD'S NOTES section at the bottom is
 a good spot), commit, and Claude will read them at the start of the next chat.
 
 Started: Nov 12, 2026
-Current version: v11 (Nov 29, 2026)
+Current version: v12 (Nov 30, 2026)
 Play link (once GitHub Pages is on): https://todddominik-star.github.io/Hexwood/
 
 
@@ -491,6 +491,40 @@ NEEDS DESIGN NEXT (Todd to journal):
   - The 6th Write: the spare Wisp Feather from the frogs' island has no
     formula waiting yet.
 
+
+v12 CHANGES (Nov 30) - THE COPPER QUARRY
+----------------------------------------
+THE COPPER QUARRY (B5): through the open gate, east of the Western Side.
+Laid out from Todd's sketch: a big sandy bowl, a stone ridge curling over
+the top and down the east side, trees all round, the road in from the
+gate splitting into a curl up into the bowl and a long south road, a
+spiral spur, and a little stone MINER'S HUT by the south road (look only;
+inside later). 14 copper veins, 5 crystal spots, 2 sand piles, a sign.
+  - It's gray at first. The first ore you dig wakes it up and the color
+    comes back. (Easy to change if Todd wants a different restore.)
+CRYSTALS: pick them like berries (carry 3). They grow back after about 3
+  minutes. Ambrose doesn't know what they are ("a fairy would know").
+  Fennel explains and enchants your FIRST crystal free; after that it's
+  1 kindness each. Glowing Crystal -> 8 Crystal Shards at the mortar.
+SOFTEN (the 7th Write): 1 Crystal Shard + 1 Quarry Sand + 1 Hearth Ash,
+  ground at the mortar. Not enchanted (the crystal carries the magic).
+  Cast within Seeker range of veins: every vein that close goes pale and
+  sparkly. Then "Mine ore" with the pick.
+MINING: 1 ore per vein at first; after 10 swings sometimes 2, after 30
+  sometimes 3 (a banner tells you). A mined vein grows back in about 4
+  minutes. The backpack holds only 3 copper ore (1 marble later); this
+  limit does NOT double with the satchel.
+THE WAGON: Fox mentions he has a wheel and grease and wants something
+  silver. Show him the dining-room GOBLET to trade. Then in the storeroom:
+  Mend the cracked wheel, and with the wheel, the grease and 2 planks,
+  "Fix up the wagon". It then follows you everywhere (across screens and
+  stairs) while you pull it; tap it to load ore (it holds 30), let go, or
+  pull again. At Thistledown, near Bruno's smithy: "Unload at the smithy"
+  puts the ore in BRUNO'S ORE BIN, and anything he makes with copper takes
+  from the bin first.
+FENNEL HINTS: she only talks about "the wagon you found" after you've
+  looked at it in the storeroom; before that, "you'd need something with
+  wheels."
 
 TODD'S NOTES, NOV 30 - THE QUARRIES, SOFTEN, THE WAGON
 ------------------------------------------------------
@@ -1093,6 +1127,8 @@ SESSION LOG
 2026-11-28  Big design talk (sigil pieces, Gazebo, Oscar, Carry, quarries,
  /29        Fairy Garden). v11 built: Keep turned, storerooms, Western Side
             restored, Carry, quarry gate, spell shelf.
+2026-11-30  Feather fix. v12: the Copper Quarry, crystals, Soften, mining,
+            the ore wagon, Fox's wheel-for-goblet trade, Bruno's ore bin.
 
 
 TODD'S NOTES

@@ -2,7 +2,7 @@
 // Object "act" functions run at play time and use the G helpers in game.js.
 'use strict';
 
-const VERSION = 'v11';
+const VERSION = 'v12';
 const VILLAGE_NAME = 'Thistledown';
 
 // ---------------------------------------------------------------- items
@@ -52,6 +52,12 @@ const ITEMS = {
   bead:       { name: 'Blue Glass Bead', icon: '🔵', kind: 'trinket',  desc: 'A pretty glass bead from a pile of old junk. Fennel would love it.' },
   oddstone:   { get name() { return G.flag('sigilKnown') ? 'Blue Tower Sigil Piece' : 'Odd Stone'; }, icon: '🔷', kind: 'curio',
     get desc() { return G.flag('sigilKnown') ? 'A piece of the Blue Tower\'s broken sigil. Six together make a six-pointed star.' : 'A flat blue stone, cut like a diamond, with odd designs on it.'; } },
+  crystal:    { name: 'Quarry Crystal', icon: '💎', kind: 'ingredient', desc: 'A clear, cold crystal from the Copper Quarry. It hums, very faintly.' },
+  glowcrystal:{ name: 'Glowing Crystal', icon: '🔶', kind: 'ingredient', desc: 'A quarry crystal Fennel has filled with magic. It glows gold and orange.' },
+  shard:      { name: 'Crystal Shard', icon: '🔸', kind: 'ingredient', desc: 'A sliver of glowing crystal. The magic in it is what makes Soften work.' },
+  sand:       { name: 'Quarry Sand',   icon: '⏳', kind: 'ingredient', desc: 'Fine, dry sand from the floor of the Copper Quarry.' },
+  wheel:      { name: 'Wagon Wheel',   icon: '☸️', kind: 'tool',       desc: 'A sturdy wooden wheel from Fox\'s tent. Just the right size for the ore wagon.' },
+  grease:     { name: 'Pot of Grease', icon: '🫙', kind: 'tool',       desc: 'Thick axle grease from Fox. Smells terrible. Works wonders.' },
   doorknob:   { name: 'Brass Doorknob', icon: '🟡', kind: 'tool',      desc: 'A doorknob from the Keep\'s storeroom. Some door must be missing it.' },
   quarrykey:  { name: 'Quarry Key',    icon: '🗝️', kind: 'tool',       desc: 'A big iron key on a ring, tagged "COPPER QUARRY GATE".' },
   pick:       { name: 'Pick',          icon: '⛏️', kind: 'tool',       desc: 'A miner\'s pick, mended good as new. For quarry work.' },
@@ -79,6 +85,7 @@ const SPELL_ITEMS = {
   seekerorb:   { name: 'Seeker Orb',   icon: '🔮', shape: 'orb', page: 'seeker', charges: 3 },
   kindlecube:  { name: 'Kindle Cube',  icon: '🔥', shape: 'cube', page: 'kindle' },
   mendpowder:  { name: 'Mend Powder',  icon: '✨', shape: 'powder', page: 'mend' },
+  softpowder:  { name: 'Soften Powder', icon: '🌾', shape: 'powder', page: 'soften' },
   carryrope:   { name: 'Carry Rope',   icon: '🪢', shape: 'rope', page: 'carry' },
 };
 
@@ -90,7 +97,7 @@ const SHAPES = {
 };
 
 // ---------------------------------------------------------------- spellbook pages
-const PAGE_ORDER = ['write', 'light', 'seeker', 'kindle', 'mend', 'carry'];
+const PAGE_ORDER = ['write', 'light', 'seeker', 'kindle', 'mend', 'carry', 'soften'];
 const PAGES = {
   write: {
     unknown: 'A spell for writing magic',
@@ -188,6 +195,22 @@ PAGES.carry = {
     'The charm fades after one thing. The rope stays.',
   ],
 };
+PAGES.soften = {
+  unknown: 'A dry, dusty spell for hard places',
+  name: 'Soften', shape: 'powder',
+  formula: [
+    '1 Crystal Shard (an enchanted quarry crystal, ground at the mortar)',
+    '1 pinch of Quarry Sand',
+    '1 pinch of Hearth Ash',
+    'Grind them together at the mortar. Dry; no liquids.',
+    'Scatter it close to an ore vein.',
+  ],
+  effects: [
+    'Softens rock and ore a few steps around you.',
+    'Softened ore can be dug out with a pick.',
+    'Works once.',
+  ],
+};
 // Effects discovered later, added to the book automatically.
 const LATE_EFFECTS = {
   lantern: { page: 'light', text: 'Kindles old lanterns when you stand close while it glows.' },
@@ -223,6 +246,9 @@ const RECIPES = [
   { id: 'ink',       station: 'paper', req: () => G.flag('paperLit'), needs: { inkberry: 3 }, makes: 'berryink', n: 2, verb: 'Trade' },
   { id: 'bind',      station: 'paper', req: () => G.flag('paperLit'), needs: { paper: 6, honey: 1, silk: 2 }, makes: 'blankbook', verb: 'Trade' },
   { id: 'jar',       station: 'crafts', req: () => G.flag('craftsOpen') && !G.has('jar'), needs: { apple: 2 }, makes: 'jar', verb: 'Trade' },
+  { id: 'enchcrystal', station: 'fairy', req: () => G.has('crystal'), needs: { crystal: 1 }, makes: 'glowcrystal', verb: 'Enchant', free: () => !G.flag('firstCrystal'), note: 'Fennel enchants your first crystal for free.' },
+  { id: 'shards', station: 'mortar', req: () => G.has('glowcrystal'), needs: { glowcrystal: 1 }, makes: 'shard', n: 8, verb: 'Grind' },
+  { id: 'soften', station: 'mortar', page: 'soften', needs: { shard: 1, sand: 1, ash: 1 }, spell: 'softpowder', verb: 'Grind' },
   { id: 'cdust',  station: 'mortar', page: 'carry', needs: { copper: 1 }, makes: 'copperdust', verb: 'Grind' },
   { id: 'carry',  station: 'bench',  page: 'carry', needs: { silk: 1, copperdust: 1, featherred: 1, featherblue: 1, featheryellow: 1, rope: 1 }, keep: ['rope'], spell: 'carryrope', verb: 'Knot' },
   { id: 'rope',      station: 'crafts', req: () => G.flag('craftsOpen'), needs: { bark: 2 }, makes: 'rope', verb: 'Trade' },
@@ -472,6 +498,32 @@ function buildWestSide() {
   return M.done();
 }
 
+// B5 The Copper Quarry: a wide sandy bowl full of copper veins, a stone ridge on the east,
+// roads curling in from the west gate, a miner's hut by the south road.
+function buildCopperQuarry() {
+  const W = 32, H = 24, M = blankMap(W, H, 151);
+  const blob = (cx, cy, rx, ry, c, j) => { for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 + (M.R() - 0.5) * (j || 0.3); if (d < 1) M.set(x, y, c); } };
+  M.rect(1, 1, W - 2, H - 2, ',');
+  blob(15, 10, 10.5, 8, 'Y'); blob(22, 7, 4.5, 4.5, 'Y'); blob(11, 15, 6, 3.5, 'Y');
+  // the stone ridge on the east, curling over the top
+  const ridge = [[17, 1], [18, 1], [19, 1], [20, 1], [21, 2], [22, 2], [23, 2], [24, 2], [25, 3], [26, 3], [26, 4], [27, 5], [27, 6], [27, 7], [27, 8], [26, 9], [26, 10], [26, 11], [27, 12], [27, 13], [26, 14], [26, 15], [25, 16], [25, 17]];
+  ridge.forEach(([x, y]) => { M.set(x, y, 'R'); if (x + 1 < W - 1) M.set(x + 1, y, 'R'); });
+  // trees all round the outside
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    if (M.g[y][x] !== ',') continue;
+    const edge = x < 4 || x > 27 || y < 2 || y > 20;
+    if (edge && M.R() < 0.75) M.set(x, y, M.R() < 0.5 ? 'P' : 'T');
+  }
+  // roads: in from the gate (west), one curling up into the bowl, one along the south
+  const road = (pts) => { for (let i = 0; i < pts.length - 1; i++) { const [ax, ay] = pts[i], [bx, by] = pts[i + 1], n = Math.max(Math.abs(bx - ax), Math.abs(by - ay)); for (let k = 0; k <= n; k++) { const x = Math.round(ax + (bx - ax) * k / n), y = Math.round(ay + (by - ay) * k / n); M.set(x, y, '='); M.set(x, y + 1, '='); } } };
+  road([[0, 13], [4, 13], [6, 16], [8, 19], [14, 20], [22, 20], [30, 20], [31, 20]]);
+  road([[4, 13], [6, 10], [9, 7], [12, 5]]);
+  road([[21, 19], [21, 15], [19, 13], [16, 13]]);
+  M.rect(28, 19, 31, 21, ','); road([[27, 20], [30, 20]]); M.rect(30, 18, 31, 22, 'T');   // the south road fades into the trees (later)
+  M.rect(3, 16, 7, 18, ',');                // the miner's hut stands here
+  return M.done();
+}
+
 // A4 The Clay Swamp: murky water, reeds and boardwalks. Clay pit to the east.
 function buildClaySwamp() {
   const W = 32, H = 22, M = blankMap(W, H, 131);
@@ -639,6 +691,7 @@ const ZONES = {
   sunnylane: [{ id: 'sunnylane', name: 'Sunny Lane', rect: [0, 0, 31, 21] }],
   keepyard: [{ id: 'keepyard', name: 'The Keep', rect: [0, 0, 29, 23] }],
   westside: [{ id: 'westside', name: 'The Western Side', rect: [0, 0, 31, 21] }],
+  cquarry: [{ id: 'cquarry', name: 'The Copper Quarry', rect: [0, 0, 31, 23] }],
   swamp: [{ id: 'swamp', name: 'The Clay Swamp', rect: [0, 0, 31, 21] }],
   keep: [
     { id: 'k_kitchen',  name: 'The Kitchen',  rect: [0, 19, 8, 29] },
@@ -879,7 +932,8 @@ const OBJECTS = [
   { id: 'shelf3', map: 'library', tx: 1, ty: 5, tw: 2, draw: 'bookshelf', book: 'creatures',  act: () => G.shelfAct('creatures') },
   { id: 'shelf4', map: 'library', tx: 8, ty: 5, tw: 2, draw: 'bookshelf', book: 'moss',       act: () => G.shelfAct('moss') },
   { id: 'owldesk', map: 'library', tx: 4, ty: 2, tw: 3, draw: 'owldesk',
-    act: () => G.has('oddstone') && !F('owlSaw' + Math.min(3, G.count('oddstone'))) ? { label: 'Show Ambrose the odd stone', fn: () => G.owlStone() } : ({ label: 'Talk to Ambrose', fn: () => G.say(['AMBROSE: Hoo! Welcome, welcome. You opened my door, and the hex simply... let go. I am in your debt.',
+    act: () => G.has('crystal') && !F('owlCrystal') ? { label: 'Show Ambrose the crystal', fn: () => { G.setFlag('owlCrystal'); G.say(['AMBROSE: Hmm! Clear as ice, and cold... and it hums. Do you hear that? Very faint.', 'AMBROSE: I confess I don\'t know what it is. Old books say little about quarry crystals. A fairy would know more about such things than an old owl.']); } }
+      : G.has('oddstone') && !F('owlSaw' + Math.min(3, G.count('oddstone'))) ? { label: 'Show Ambrose the odd stone', fn: () => G.owlStone() } : ({ label: 'Talk to Ambrose', fn: () => G.say(['AMBROSE: Hoo! Welcome, welcome. You opened my door, and the hex simply... let go. I am in your debt.',
       'AMBROSE: These four shelves are all that\'s left of a fine collection. Read whatever you like. Just put the books back.',
       'AMBROSE: And if you ever find something strange out there, bring it to me. I can\'t tell you if it\'s magical. That\'s Fennel\'s gift. But I can usually tell you what it was for.']) }) },
   { id: 'lrug', map: 'library', tx: 3, ty: 4, tw: 5, th: 2, solid: false, layer: 'floor', draw: 'rug', act: () => null },
@@ -908,8 +962,15 @@ const OBJECTS = [
     act: () => S.revealed['pile' + i] ? { label: 'Dig into the pile', fn: () => G.digPile(i) } : { label: 'Look at the pile', fn: () => G.say(['A heap of old junk: broken poles, torn canvas, rusty pegs. It\'s hard to see what\'s inside this pile, but something is here.']) } })),
   { id: 'quarrygate', map: 'westside', tx: 29, ty: 12, th: 4, draw: 'quarrygate', vis: () => !F('gateOpen'), carry: 'gate', act: () => G.gateAct() },
   { id: 'quarrygateopen', map: 'westside', tx: 25, ty: 12, tw: 5, solid: false, draw: 'quarrygateopen', vis: () => F('gateOpen'), act: () => null },
-  { id: 'quarryroad', map: 'westside', tx: 31, ty: 13, th: 2, draw: 'none', vis: () => F('gateOpen'),
-    act: () => ({ label: 'Look down the road', fn: () => G.say(['The old quarry road winds away east between the rocks, toward the Copper Quarry.', '(The Copper Quarry comes in the next version.)']) }) },
+  // ---------- the Copper Quarry
+  ...[[9, 4], [13, 3], [17, 5], [11, 9], [8, 12], [15, 9], [20, 7], [23, 5], [23, 10], [18, 11], [13, 15], [17, 16], [10, 17], [22, 14]].map(([tx, ty], i) => ({ id: 'cv' + i, map: 'cquarry', tx, ty, draw: 'vein', ore: 'copper', act: () => G.veinAct('cv' + i) })),
+  ...[[7, 6], [19, 3], [14, 12], [24, 12], [16, 18]].map(([tx, ty], i) => ({ id: 'cr' + i, map: 'cquarry', tx, ty, solid: false, draw: 'crystal', vis: () => G.crystalReady('cr' + i),
+    act: () => G.count('crystal') >= G.cap('crystal') ? { label: 'Look at the crystal', fn: () => G.say(['A clear crystal, growing out of the sand like a frosty flower. You can\'t carry any more of them just now.']) }
+      : { label: 'Pick the crystal', fn: () => { G.give('crystal'); S.crys['cr' + i] = Date.now(); rebuildSolids(); save(); G.say(G.flag('firstCrystalSeen') ? ['You snap off a clear, cold crystal.'] : ['A clear crystal, growing right out of the sand like a frosty flower. It snaps off easily. Cold... and it hums, very faintly, in your hand.']); S.flags.firstCrystalSeen = true; } } })),
+  ...[[12, 7], [20, 16]].map(([tx, ty], i) => ({ id: 'sandpile' + i, map: 'cquarry', tx, ty, draw: 'sandpile',
+    act: () => G.count('sand') >= G.cap('sand') ? { label: 'Look at the sand', fn: () => G.say(['A heap of fine, dry quarry sand. Your pockets are full of it already.']) } : { label: 'Scoop some sand', fn: () => { G.give('sand'); G.say(['You scoop up a pinch of fine, dry sand.']); } } })),
+  { id: 'minershut', map: 'cquarry', tx: 4, ty: 16, tw: 3, th: 2, draw: 'minershut', act: () => ({ label: 'Look at the hut', fn: () => G.say(['A little stone hut for the quarry workers, its door stuck fast and its window dusty.', 'A sign: "MINDER OF THE QUARRY". (Inside comes in a later version.)']) }) },
+  { id: 'cqsign', map: 'cquarry', tx: 4, ty: 11, draw: 'signpost', act: () => ({ label: 'Read the sign', fn: () => G.say(['"COPPER QUARRY. Soften before you dig. Carry no more than you can lift."']) }) },
   // ---------- the Clay Swamp
   { id: 'claypit', map: 'swamp', tx: 22, ty: 13, tw: 4, th: 3, draw: 'claypit', act: () => ({ label: 'Look at the clay pit', fn: () => G.say(['A wide pit of thick, sticky clay, reddish even under the hex. Old shovel marks line the sides.', 'Perfect for bricks or pots... but you\'d need a proper way to dig it out.']) }) },
   { id: 'swampstone', map: 'swamp', tx: 4, ty: 11, draw: 'swampstone', act: () => ({ label: 'Look at the stone post', fn: () => G.say(['A mossy stone post, half sunk in the mud. Carved on it: an arrow pointing east, and one word: TIN.']) }) },
@@ -990,7 +1051,7 @@ const OBJECTS = [
       : { label: 'Look at the door', fn: () => G.say(['A storeroom door with no handle, just a bare square spindle where a knob should be.']) } },
   { id: 'sdoor3', map: 'keeplow', tx: 11, ty: 4, layer: 'normal', draw: 'sdoor', act: () => ({ label: 'Look at the door', fn: () => G.say(['A heavy storeroom door, locked tight. (This room comes in a later version.)']) }) },
   { id: 'sdoor4', map: 'keeplow', tx: 11, ty: 11, layer: 'normal', draw: 'sdoor', act: () => ({ label: 'Look at the door', fn: () => G.say(['A storeroom door, barred from the other side. (This room comes in a later version.)']) }) },
-  { id: 'wagon', map: 'keeplow', tx: 1, ty: 9, tw: 3, th: 2, draw: 'wagon', act: () => ({ label: 'Look at the wagon', fn: () => G.say(['An ore wagon with three wheel posts: one steering wheel up front, two behind. One back wheel is cracked, the other is missing altogether, and only the front wheel is still on.', 'The axles are dry as bone and the side boards are split. It will need grease, a wheel, and a plank or two before it rolls anywhere.']) }) },
+  { id: 'wagon', map: 'keeplow', tx: 1, ty: 9, tw: 3, th: 2, draw: 'wagon', mend: 'wagonMended', vis: () => !F('wagonFixed'), act: () => G.wagonFixAct() },
   { id: 'quarrykey', map: 'keeplow', tx: 4, ty: 12, solid: false, draw: 'pickup', icon: '🗝️', vis: () => !F('qkeyTaken'),
     act: () => ({ label: 'Take the key', fn: () => { G.give('quarrykey'); G.setFlag('qkeyTaken'); G.say(['A big iron key hangs from a nail, with a wooden tag: "COPPER QUARRY GATE".']); } }) },
   // secrets (need the Seeker Orb)
