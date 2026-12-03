@@ -24,7 +24,7 @@ const vnoise = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x 
 
 // ================================================================ maps
 const SOLID_TILES = new Set(['#', 'w', 'D', 'T', 'B', 'b', 'R', 'h', 'O', 'H', '~', 'x', 'K', 't', 'P', 'L', 'S', 'W', 'q']);
-const OUTDOOR = ['out', 'road', 'village', 'westbank', 'crossroads', 'sunnylane', 'keepyard', 'westside', 'swamp', 'cquarry'];
+const OUTDOOR = ['out', 'road', 'village', 'westbank', 'crossroads', 'sunnylane', 'keepyard', 'westside', 'swamp', 'cquarry', 'fairygarden'];
 const MAPS = {};
 function addMap(id, rows, dark) {
   MAPS[id] = { id, rows: rows.map(r => r.split('')), w: rows[0].length, h: rows.length, objs: OBJECTS.filter(o => o.map === id), solid: null };
@@ -45,6 +45,9 @@ addMap('westside', buildWestSide());
 addMap('swamp', buildClaySwamp());
 addMap('keeplow', KEEPLOW_MAP);
 addMap('cquarry', buildCopperQuarry());
+addMap('keepup', KEEPUP_MAP);
+addMap('keepup2', KEEPUP2_MAP);
+addMap('fairygarden', buildFairyGarden());
 
 // ================================================================ state
 const SAVE_KEY = 'hexwood_save_v1';  // v2 keeps the same save slot
@@ -100,7 +103,7 @@ const G = {
     save();
   },
   goMap(map, x, y) {
-    startFade(() => { S.map = map; S.px = x; S.py = y; curZone = null; if (!OUTDOOR.includes(map)) { S.fairyOut = false; fairyRT = null; } else if (fairyRT) { fairyRT = { x: x - 0.8, y: y - 0.8 }; }
+    startFade(() => { S.map = map; S.px = x; S.py = y; curZone = null; if (carrying && carrying.kind === 'boulder') { if (carrying.mode === 'move') { carrying.bx = x - 1; carrying.by = y - 1; } else { placeBoulder(); } } if (!OUTDOOR.includes(map)) { S.fairyOut = false; fairyRT = null; } else if (fairyRT) { fairyRT = { x: x - 0.8, y: y - 0.8 }; }
       if (!S.visited[map]) { S.visited[map] = true; if (map === 'village') setTimeout(() => notice(`🏘️ Welcome to ${VILLAGE_NAME}. Every house is gray and hexed... but you can help.`), 1200);
         if (map === 'swamp') setTimeout(() => notice('🚧 This area is still being designed. Walk around and look, but it can\'t be restored yet.'), 1200); } spawnCreatures(); save(); });
   },
@@ -154,6 +157,77 @@ const G = {
     if (ready) return { label: 'Fix up the wagon', fn: () => { G.take('wheel'); G.take('grease'); G.take('planks', 2); S.flags.wagonFixed = true; S.wagon = { map: 'keeplow', x: 2.5, y: 10.8, ore: 0, pulling: true }; rebuildSolids(); save(); chime(3); burst(2.5, 10, '#fff3b0', 24);
       G.say(['You fit the new wheel, slather the axles with grease, and nail two planks along the split sides.', 'The wagon rolls! Smooth and quiet. You take hold of the handle.', '(The wagon follows you now. Tap it to load ore, or to let go.)']); } };
     return { label: 'Look at the wagon', fn: () => { seen(); G.say(['An ore wagon with three wheel posts: one steering wheel up front, two behind. The front wheel is fine. One back wheel is cracked' + (G.flag('wagonMended') ? ' (mended now!)' : '') + ', and the other is missing altogether.', 'The axles are dry as bone and the side boards are split. It needs a wheel, grease, and two planks.'].concat(G.flag('wagonMended') ? [] : ['That cracked wheel could be fixed with the right magic.'])); } };
+  },
+  owlTalk() {
+    const opts = [['Chat', () => G.say(['AMBROSE: Hoo! Welcome, welcome. You opened my door, and the hex simply... let go. I am in your debt.',
+      'AMBROSE: These four shelves are all that\'s left of a fine collection. Read whatever you like. Just put the books back.',
+      'AMBROSE: And if you ever find something strange out there, bring it to me. I can\'t tell you if it\'s magical. That\'s Fennel\'s gift. But I can usually tell you what it was for.'])]];
+    const unread = Object.keys(BOOKS).filter(b => !S.booksRead[b]);
+    if (unread.length) opts.push(['Ask about a book', () => choice('AMBROSE: A reader! Which one has caught your eye?', unread.map(b => BOOKS[b].title).concat(['Never mind']), k => { if (k < unread.length) G.say(OWL_BOOKS[unread[k]] || ['AMBROSE: A fine book. Take it down and see.']); })]);
+    opts.push(['Ask about something you carry', () => openAskOwl()]);
+    if (G.flag('locketTaken')) opts.push(['Ask about Tig', () => G.say(['AMBROSE: Tig? Hmm. A dreamy one, as I recall. Always wandering off north of town with their head in the clouds. Singing, or reading, or just watching the sky.', 'AMBROSE: I haven\'t thought of Tig in years. Not since before the hex. I wonder where they went...'])]);
+    if (S.booksRead.moss) opts.push(['Ask about Old Moss', () => G.say(['AMBROSE: Old Moss... the keeper of this land, before the hex. Wise, slow, and older than any tree.', 'AMBROSE: Where Moss is now, I couldn\'t tell you. Not here, I think. Somewhere far beyond this valley. Keep your eyes open on the roads north.'])]);
+    choice('AMBROSE: Hoo! What can I do for you?', opts.map(o => o[0]).concat(['Goodbye']), k => { if (k < opts.length) opts[k][1](); });
+  },
+  owlAbout(k) {
+    closePanel();
+    if (k === 'oddstone') { G.owlStone(); return; }
+    const n = OWL_ITEMS[k];
+    if (k === 'crystal' || k === 'glowcrystal') S.flags.owlCrystal = true;
+    G.say(n ? n.map(l => 'AMBROSE: ' + l) : [`AMBROSE: ${ITEMS[k].name}? ${ITEMS[k].desc}`, 'AMBROSE: I don\'t think there\'s any more to it than that.']);
+  },
+  veilAct() {
+    if (!G.flag('fairyFree')) return { label: 'Look at the shimmer', fn: () => G.say(['The road east vanishes into a shimmering veil, like heat over a summer road. Behind it, trees glitter.']) };
+    const step = S.veilStep || 0;
+    return { label: 'Ask Fennel about the veil', fn: () => {
+      if (step === 0 && (S.favor || 0) < 3) { G.say(['FENNEL: That\'s the way to the Fairy Garden. My home! But opening the veil takes powerful magic.', 'FENNEL: I\'m not strong enough right now. Maybe once I\'ve had a few more treats...']); return; }
+      const need = [['bead', 'button'], ['crystaldust'], ['kindle']][step];
+      if (step < 2) {
+        const k = need.find(x => G.has(x));
+        if (!k) { G.say([step === 0 ? 'FENNEL: I can do it! But I need to build up my magic, one step at a time. First, something bright and pretty to focus on. That blue glass bead would be perfect. Or a shiny button, if the bead\'s gone.' : 'FENNEL: Next, crystal dust. Grind a crystal shard at the mortar, fine as flour. I\'ll need it to spread the magic thin and wide.']); return; }
+        choice(step === 0 ? `FENNEL: Can I have the ${ITEMS[k].name}? I\'ll use it to focus.` : 'FENNEL: Crystal dust! May I?', ['Give it to Fennel', 'Not yet'], c => { if (c) return; G.take(k); S.veilStep = step + 1; save(); burst(S.px, S.py - 1, '#d9b8ff', 20); chime(2);
+          G.say(step === 0 ? ['Fennel holds the bead up to the veil. It ripples, like a pond when a pebble drops in.', 'FENNEL: Good! Now some crystal dust, to spread the magic out.'] : ['Fennel tosses the crystal dust into the air. It hangs there, glittering, all across the veil.', 'FENNEL: Last thing: a Kindle Cube. A little fire to make it all catch!']); });
+        return;
+      }
+      const ki = S.pouch.findIndex(p => p.type === 'kindlecube');
+      if (ki < 0) { G.say(['FENNEL: Now I need a finished Kindle Cube. The fire will spread the dust across the whole veil!']); return; }
+      choice('FENNEL: Ready? Give me the Kindle Cube!', ['Hand over the Kindle Cube', 'Not yet'], c => { if (c) return;
+        S.pouch.splice(ki, 1); S.flags.veilOpen = true; rebuildSolids(); save(); chime(4); burst(30.5, 11, '#ffd27a', 40); burst(30.5, 11, '#d9b8ff', 30);
+        G.say(['Fennel flings the cube into the glittering dust. A ripple of golden fire races across the veil, and the whole shimmer peels open like a curtain.', 'FENNEL: Home! Come on, come see the Fairy Garden!']); });
+    } };
+  },
+  gardenFairyAct(i) {
+    const q = S.fq || (S.fq = { active: null, k: 0, used: [], treats: [] });
+    if (q.active === i) {
+      const w = q.want, hf = G.has(w.flower), ht = G.has(w.treat);
+      if (hf && ht) return { label: 'Give the flower and the treat', fn: () => {
+        G.take(w.flower); G.take(w.treat); S.flags['fairyHelp' + i] = true; q.k++; q.used.push(w.flower); q.treats.push(w.treat); q.active = null; q.want = null; rebuildSolids(); save();
+        chime(3); burst(gardenFairyPos(i).x, gardenFairyPos(i).y, '#fff3b0', 26);
+        const lines = [`The fairy buries her face in the ${ITEMS[w.flower].name} and nibbles the ${ITEMS[w.treat].name} with a happy hum.`, 'FAIRY: Thank you. You were kind to me when you didn\'t have to be. That kind of thing isn\'t forgotten.', 'FAIRY: I\'ll fly to the Keep now. Its poor flowers need tending. If you ever need help, I\'ll be there.', 'She zips off toward the Keep, leaving a trail of sparkles.'];
+        if (q.k >= 5) { S.flags.gardenDone = true; G.setZone('fairygarden', 0); G.setZone('k_conserv', 0); save(); setTimeout(() => notice('🧚 All five fairies are free and tending the Keep\'s conservatory. The Fairy Garden blooms with color!'), 1500); }
+        G.say(lines);
+      } };
+      return { label: 'Talk to the fairy', fn: () => G.say([`FAIRY: Do you have a ${ITEMS[w.flower].name} from the Keep\'s conservatory, and a ${ITEMS[w.treat].name}? I\'d be ever so grateful.`].concat(hf ? ['(You have the flower. Now the treat.)'] : ht ? ['(You have the treat. Now the flower, from the conservatory upstairs in the Keep.)'] : [])) };
+    }
+    if (q.active !== null) return { label: 'Look at the fairy', fn: () => G.say(['The little hexed fairy darts away from you and hides behind a flower. It won\'t come near while another fairy needs your help.']) };
+    if (!G.flag('unhexKnown')) return { label: 'Look at the fairy', fn: () => G.say(['A tiny fairy, gray and stiff, frozen mid-flutter by the hex.']) };
+    return { label: 'Un-hex the fairy', fn: () => {
+      const fl = q.k >= 4 ? 'f_four' : pick(['f_rose', 'f_lily', 'f_daisy', 'f_bluebell'].filter(f => !q.used.includes(f)));
+      const tr = pick(['honey', 'strawberry', 'inkberry', 'apple', 'berrytart', 'turnover'].filter(t => !q.treats.includes(t)));
+      q.active = i; q.want = { flower: fl, treat: tr }; S.flags.fairyQuestStarted = true; save();
+      burst(gardenFairyPos(i).x, gardenFairyPos(i).y, '#fff6c8', 24); sparkleSound();
+      G.say(['The gray falls away and a tiny fairy shakes out her wings. All around the garden, the other hexed fairies flinch and dart off to hide.', 'FAIRY: Oh! I can move! Thank you! Only... I\'m so weak. The hex took everything.',
+        `FAIRY: Could you bring me a ${ITEMS[fl].name} from the Keep\'s conservatory? And a ${ITEMS[tr].name}? That would set me right.`].concat(fl === 'f_four' ? ['FAIRY: The four-petal flower is very special. It powers magic that fairies have nearly forgotten. Take care of it.'] : []));
+    } };
+  },
+  flowerAct(f) {
+    const key = 'f_' + f, it = ITEMS[key];
+    if (!G.flag('fairyQuestStarted')) return { label: 'Look at the flowers', fn: () => G.say([f === 'four' ? 'A small plant with four tight, gray buds. Even closed up, it looks rare and important.' : `A planter of ${it.name.replace('Conservatory ', '').toLowerCase()}s, gray and closed up tight. They need someone who knows flowers.`]) };
+    const want = S.fq && S.fq.want && S.fq.want.flower;
+    if (f === 'four' && want !== 'f_four') return { label: 'Look at the flower', fn: () => G.say(['The four-petal flower is still closed tight. It isn\'t ready to be picked yet.']) };
+    const carried = ['f_rose', 'f_lily', 'f_daisy', 'f_bluebell', 'f_four'].reduce((n, k) => n + G.count(k), 0);
+    if (carried >= 2) return { label: 'Look at the flowers', fn: () => G.say(['Your hands are full of flowers already. You can carry two at a time.']) };
+    return { label: `Pick a ${it.name}`, fn: () => { G.give(key); blip(900); G.say([`The ${it.name} opens a little as you pick it, as if it knows it\'s wanted.`]); } };
   },
   tentsMended() { return [0, 1, 3].every(i => G.flag('tentM' + i)); },
   stairsDownAct() {
@@ -272,7 +346,7 @@ const G = {
 };
 
 // ================================================================ zones
-function allZones() { return [].concat(ZONES.hut, ZONES.cellar, ZONES.out, ZONES.road, ZONES.village, ZONES.westbank, ZONES.library, ZONES.crossroads, ZONES.sunnylane, ZONES.keepyard, ZONES.keep, ZONES.westside, ZONES.swamp, ZONES.keeplow, ZONES.cquarry); }
+function allZones() { return [].concat(ZONES.hut, ZONES.cellar, ZONES.out, ZONES.road, ZONES.village, ZONES.westbank, ZONES.library, ZONES.crossroads, ZONES.sunnylane, ZONES.keepyard, ZONES.keep, ZONES.westside, ZONES.swamp, ZONES.keeplow, ZONES.cquarry, ZONES.keepup, ZONES.keepup2, ZONES.fairygarden); }
 function zoneAt(map, x, y) {
   const list = ZONES[map];
   for (const z of list) { const r = z.rect; if (x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]) return z; }
@@ -309,6 +383,11 @@ function rebuildSolids() {
       if (o.vis && !o.vis()) return;
       for (let y = o.ty; y < o.ty + o.th; y++) for (let x = o.tx; x < o.tx + o.tw; x++) m.solid[y * m.w + x] = 1;
     });
+  }
+  if (S && S.boulders) for (const id in S.boulders) {   // boulders are 2x2 and solid wherever they sit (unless being carried)
+    if (carrying && carrying.kind === 'boulder' && carrying.id === id) continue;
+    const b = S.boulders[id], m = MAPS[b.map];
+    for (let y = b.y; y < b.y + 2; y++) for (let x = b.x; x < b.x + 2; x++) if (x >= 0 && y >= 0 && x < m.w && y < m.h) m.solid[y * m.w + x] = 1;
   }
 }
 function solidAt(map, tx, ty) {
@@ -701,8 +780,19 @@ function castCarry(i) {
   const near = (o) => Math.hypot(S.px - clamp(S.px, o.tx, o.tx + o.tw), S.py - clamp(S.py, o.ty, o.ty + o.th));
   const objs = MAPS[S.map].objs.filter(o => objVisible(o));
   const target = objs.find(o => o.carry && near(o) < 4.2);   // a rope's length: up to about 3 steps away
+  const bid = Object.keys(S.boulders).filter(id => S.boulders[id].map === S.map).map(id => ({ id, d: Math.hypot(S.px - clamp(S.px, S.boulders[id].x, S.boulders[id].x + 2), S.py - clamp(S.py, S.boulders[id].y, S.boulders[id].y + 2)) })).filter(b => b.d < 3.2).sort((a, b) => a.d - b.d)[0];
+  if (bid && (!target || bid.d < near(target))) {
+    choice('The rope loops around the boulder, and it goes light as a loaf of bread. How do you want to move it?', ['🚶 Move: it floats along behind you', '🎯 Position: stand still and steer it', 'Never mind'], k => {
+      if (k > 1) return;
+      const b = S.boulders[bid.id];
+      carrying = { kind: 'boulder', id: bid.id, item: S.pouch[i], mode: k ? 'position' : 'move', bx: b.x, by: b.y };
+      rebuildSolids(); showCarryBar();
+      toast(k ? '🎯 Steer the boulder with your finger (or arrow keys), up to 3 steps away. Tap Place to set it down.' : '🚶 The boulder floats along behind you, even to other places. Tap Set down when you like.', 5000);
+    });
+    return;
+  }
   if (!target) {
-    const heavy = objs.find(o => ['rockslide', 'wrockslide', 'fallen'].includes(o.id) && near(o) < 1.6);
+    const heavy = objs.find(o => ['wrockslide', 'fallen'].includes(o.id) && near(o) < 1.6);
     say(heavy ? ['You loop the rope around it and pull... It\'s wedged in far too tight to lift yet.', '(Moving these comes in a later version. Your Carry Rope is still in your Pouch.)'] : ['You hold the knotted rope. There\'s nothing big and heavy right beside you.', '(Stand right next to something heavy, then cast it.)']);
     return;
   }
@@ -720,15 +810,64 @@ function showCarryBar() {
     b = document.createElement('div'); b.id = 'carrybar';
     b.innerHTML = '<span id="carrytxt"></span><button id="carrylet">Let go</button>';
     document.body.appendChild(b);
-    b.querySelector('#carrylet').addEventListener('click', e => { e.stopPropagation(); letGo(); });
+    b.querySelector('#carrylet').addEventListener('click', e => { e.stopPropagation(); if (carrying && carrying.kind === 'boulder') placeBoulder(); else letGo(); });
   }
   b.querySelector('#carrytxt').textContent = carrying.mode === 'move' ? '🪢 Carry: Move' : '🪢 Carry: Position';
+  b.querySelector('#carrylet').textContent = carrying.kind === 'boulder' ? (carrying.mode === 'move' ? 'Set down' : 'Place') : 'Let go';
   b.style.display = 'flex';
 }
 function hideCarryBar() { const b = document.getElementById('carrybar'); if (b) b.style.display = 'none'; }
 function letGo() { if (!carrying) return; carrying = null; hideCarryBar(); toast('You let go. The charm is still in your rope.'); }
+function boulderFits(map, x, y) {
+  const m = MAPS[map];
+  for (let ty = y; ty < y + 2; ty++) for (let tx = x; tx < x + 2; tx++) {
+    if (tx < 1 || ty < 1 || tx >= m.w - 1 || ty >= m.h - 1 || solidAt(map, tx, ty)) return false;
+    if (S.px > tx - 0.3 && S.px < tx + 1.3 && S.py > ty - 0.3 && S.py < ty + 1.3) return false;
+    if (m.objs.some(o => objVisible(o) && o.layer !== 'wall' && tx >= o.tx && tx < o.tx + o.tw && ty >= o.ty && ty < o.ty + o.th)) return false;
+  }
+  return true;
+}
+function placeBoulder() {
+  const c = carrying; let spot = null;
+  const cx = Math.round(c.bx), cy = Math.round(c.by);
+  const tries = c.mode === 'move' ? [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1], [2, 0], [-2, 0], [0, 2], [0, -2]] : [[0, 0]];
+  for (const [dx, dy] of tries) if (boulderFits(S.map, cx + dx, cy + dy)) { spot = [cx + dx, cy + dy]; break; }
+  if (!spot) { blip(200); toast('It won\'t fit there. Find an open spot.'); return; }
+  S.boulders[c.id] = { map: S.map, x: spot[0], y: spot[1], moved: true };
+  carrying = null; hideCarryBar();
+  const idx = S.pouch.indexOf(c.item); if (idx >= 0) S.pouch.splice(idx, 1);
+  rebuildSolids(); burst(spot[0] + 1, spot[1] + 1, '#d8d2c8', 16); blip(160); save();
+  toast('🪨 Down it goes, thump. The rope slips free, its charm spent.', 3500);
+  if (revealPage('carry')) setTimeout(() => learned('carry'), 1500);
+  if (!G.flag('rocksCleared') && Object.values(S.boulders).every(b => b.moved)) {
+    S.flags.rocksCleared = true; rebuildSolids(); save(); chime(4);
+    setTimeout(() => notice('🪨 The last boulder is out of the way! The road between the Crossroads and the Western Side is open.'), 1200);
+  }
+}
+function drawBoulder(bx, by, lifted, t) {
+  const x = bx * TS - camX, y = by * TS - camY, w = TS * 2, h = TS * 2, lift = lifted ? TS * (0.25 + Math.sin(t * 3) * 0.05) : 0;
+  ctx.fillStyle = `rgba(0,0,0,${lifted ? 0.12 : 0.22})`; ctx.beginPath(); ctx.ellipse(x + w / 2, y + h * 0.85, w * 0.45, h * 0.14, 0, 0, 7); ctx.fill();
+  const rg = ctx.createRadialGradient(x + w * 0.35, y + h * 0.3 - lift, 4, x + w / 2, y + h * 0.5 - lift, w * 0.55);
+  rg.addColorStop(0, '#d8d2c8'); rg.addColorStop(1, '#7a746c'); ctx.fillStyle = rg;
+  ctx.beginPath(); ctx.moveTo(x + w * 0.08, y + h * 0.8 - lift); ctx.quadraticCurveTo(x, y + h * 0.3 - lift, x + w * 0.35, y + h * 0.12 - lift); ctx.quadraticCurveTo(x + w * 0.7, y - lift, x + w * 0.9, y + h * 0.35 - lift); ctx.quadraticCurveTo(x + w, y + h * 0.75 - lift, x + w * 0.75, y + h * 0.85 - lift); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(80,72,66,0.5)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + w * 0.3, y + h * 0.4 - lift); ctx.lineTo(x + w * 0.45, y + h * 0.55 - lift); ctx.stroke();
+  if (lifted) { ctx.strokeStyle = '#c9a46a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x + w / 2, y + h * 0.3 - lift); ctx.lineTo(S.px * TS - camX, S.py * TS - camY - TS * 0.2); ctx.stroke();
+    if (Math.sin(t * 4) > 0.3) star(x + w * 0.7, y + h * 0.2 - lift, TS * 0.07, 'rgba(255,240,200,0.9)'); }
+}
 function updateCarry(dt) {
   const c = carrying;
+  if (c.kind === 'boulder') {
+    if (c.mode === 'move') {
+      const cx = c.bx + 1, cy = c.by + 1, d = Math.hypot(S.px - cx, S.py - cy);
+      if (d > 1.8) { const k = (d - 1.8) / d; c.bx += (S.px - cx) * k; c.by += (S.py - cy) * k; }
+    } else {
+      const [mx, my] = moveInput();
+      let nx = c.bx + mx * dt * 3, ny = c.by + my * dt * 3;
+      if (Math.hypot(nx + 1 - S.px, ny + 1 - S.py) > 3.2) { nx = c.bx; ny = c.by; }
+      c.bx = nx; c.by = ny;
+    }
+    return;
+  }
   if (S.map !== c.target.map) { letGo(); return; }
   if (c.mode === 'move') {
     const want = clamp((Math.min(c.sx, 28.9) - S.px) / 4, 0, 1);
@@ -801,7 +940,8 @@ function mendThing(o) {
     G.setZone('keeplow', 0);
     say(['The powder sinks into the new planks and they knit into the old steps, solid as stone.', 'The way down is open.']);
   } else if (o.id === 'wagon') {
-    say(['The cracked wheel knits itself whole, spokes and all. One wheel down... one still to find.']);
+    const need = [G.has('wheel') ? null : 'a wheel for the empty axle', G.has('grease') ? null : 'grease for the axles', G.count('planks') >= 2 ? null : 'two planks for the sides'].filter(Boolean);
+    say(['The cracked wheel knits itself whole, spokes and all. Good as new!', need.length ? 'Still needed before it rolls: ' + need.join(', ') + '.' : 'You have everything else it needs. Tap the wagon to fix it up!']);
   } else if (o.id === 'brokenpick') {
     say(['The split handle seals itself and the iron head tightens with a click. A fine pick, good as new.']);
   } else if (o.id === 'fountain') {
@@ -1068,7 +1208,7 @@ function smartHint() {
   if (F('leatherMended') && !F('bigPouch') && G.count('fungus') < 3) T.push({ map: 'road', x: 5.5, y: 4.5, text: 'Rufus needs tinder fungus. Shelf mushrooms grow on the dead trees.' });
   if (F('frogsSang') && (!F('islandWisp') || !F('pearlTaken'))) at('islandwisp', 'The frogs\' clue... lily pads in the pond. Hop across to the island!');
   // never point at places you can't reach yet
-  const reachable = (m) => m === null || (m !== 'westbank' || F('bridgeMended')) && (m !== 'keep' || F('keepOpen')) && (m !== 'keeplow' || F('stairsMended')) && (!['crossroads', 'sunnylane', 'keepyard', 'westside', 'swamp', 'cquarry'].includes(m) || S.visited[m]);
+  const reachable = (m) => m === null || (m !== 'westbank' || F('bridgeMended')) && (m !== 'keep' || F('keepOpen')) && (m !== 'keeplow' || F('stairsMended')) && (!['crossroads', 'sunnylane', 'keepyard', 'westside', 'swamp', 'cquarry', 'fairygarden', 'keepup', 'keepup2'].includes(m) || S.visited[m]);
   for (let i = T.length - 1; i >= 0; i--) if (!reachable(T[i].map)) T.splice(i, 1);
   if (S.visited.village && !F('libOpen')) at('library', 'The Owl\'s Library door has a picture puzzle on it. Swap the little squares until the picture is whole.');
   if (S.visited.village && !F('craftsDoor')) at('crafts', 'The craft shop\'s lock is a puzzle of rings and rods. Turn the tiles until every line connects.');
@@ -1120,6 +1260,11 @@ function smartHint() {
       pri = false;
     }
   }
+  if (F('keepAwake') && !F('stairGate')) at('kstairsup', 'The stairs up have an old gate spell, cracked to pieces by the hex. Fit the pieces back into their square!');
+  if (pg.carry && !F('rocksCleared') && S.visited.crossroads && F('gateOpen')) T.push({ map: 'crossroads', x: 16, y: 17.5, text: 'Those boulders at the Crossroads could be moved with Carry, one at a time. Then there\'s a shortcut south to the Western Side!' });
+  if (S.visited.cquarry && !F('veilOpen')) T.push({ map: 'crossroads', x: 29.5, y: 10.5, text: (S.favor || 0) < 3 ? 'That shimmer at the Crossroads is the way to my home, the Fairy Garden! I\'d need more magic to open it... treats help!' : 'That shimmer at the Crossroads is the way to my home! Ask me about it there, and I\'ll try to open it.' });
+  if (F('veilOpen') && !F('fbenchFound')) { if (S.revealed.vinemound) at('vinemound', 'Cut away those vines! Something magic is under there.'); else if (S.visited.fairygarden) at('vinemound', 'That mound of vines in my garden sparkles... I wonder what a Seeker Orb would show?'); }
+  if (S.fq && S.fq.want) { const w = S.fq.want; if (!has(w.flower)) at('cv_' + w.flower.slice(2), `The fairy wants a ${ITEMS[w.flower].name}. They grow in the conservatory, upstairs in the Keep.`); else if (!has(w.treat)) now(`The fairy wants a ${ITEMS[w.treat].name} too.`); else at('gfairy' + S.fq.active, 'Take the flower and the treat to the fairy!'); }
   if (F('gateOpen') && !S.visited.cquarry) T.push({ map: 'westside', x: 30.5, y: 13.5, text: 'The quarry gate is open! The Copper Quarry is just past it.' });
   if (S.visited.cquarry) {
     const softens = S.pouch.some(p => p.type === 'softpowder') || S.shelf.some(p => p.type === 'softpowder');
@@ -1381,7 +1526,7 @@ function openPanel(kind) {
   let title = '', html = '';
   if (kind === 'satchel') {
     title = '🎒 Satchel';
-    const groups = [['ingredient', 'Ingredients'], ['worked', 'Worked'], ['trinket', 'Treats & Trinkets'], ['tool', 'Tools'], ['gear', 'Gear']];
+    const groups = [['ingredient', 'Ingredients'], ['worked', 'Worked'], ['trinket', 'Treats & Trinkets'], ['flower', 'Flowers'], ['tool', 'Tools'], ['gear', 'Gear']];
     let any = false;
     groups.forEach(([k, label]) => {
       const items = Object.keys(S.inv).filter(id => ITEMS[id] && ITEMS[id].kind === k && S.inv[id] > 0);
@@ -1457,7 +1602,7 @@ function openStation(st, backTo) {
   const pages = [...new Set(list.map(r => r.page).filter(Boolean))];
   if (pages.length) html += '<h3>📖 From your Spellbook</h3>' + pages.map(p => pageHtml(p, PAGE_ORDER.indexOf(p), true)).join('');
   if (backTo) html = `<button class="side back" data-back="1">← Back to the ${STATION_NAMES[backTo]}</button>` + html;
-  $('ptitle').textContent = ({ fairy: '🧚 ', mortar: '🥣 ', bench: '🔨 ', bakery: '🍞 ', smithy: '⚒️ ', mill: '🌾 ', leather: '👜 ', paper: '📜 ', crafts: '✂️ ' }[st]) + STATION_NAMES[st];
+  $('ptitle').textContent = ({ fbench: '🌿 ', fairy: '🧚 ', mortar: '🥣 ', bench: '🔨 ', bakery: '🍞 ', smithy: '⚒️ ', mill: '🌾 ', leather: '👜 ', paper: '📜 ', crafts: '✂️ ' }[st]) + STATION_NAMES[st];
   $('pbody').innerHTML = html;
   $('pbody').scrollTop = 0;
   $('pbody').querySelectorAll('[data-make]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); make(b.dataset.make, backTo); }));
@@ -1491,8 +1636,8 @@ function make(id, backTo) {
     choice('BRUNO: Which orb shall I band?', orbs.map(o => SPELL_ITEMS[o.type].name).concat(['Never mind']), i => {
       if (i >= orbs.length) return;
       Object.keys(r.needs).forEach(k => G.take(k, r.needs[k]));
-      const o = orbs[i]; o.band = true; o.max = 6; o.charges = 6; chime(3); save();
-      say([`Bruno heats a thin silver wire until it glows, then wraps it twice around your ${SPELL_ITEMS[o.type].name}, like a pendant.`, `BRUNO: There. It'll hold six charges now. Don't drop it.`]);
+      const o = orbs[i]; o.band = true; o.max = 6; chime(3); save();
+      say([`Bruno heats a thin silver wire until it glows, then wraps it twice around your ${SPELL_ITEMS[o.type].name}, like a pendant.`, `BRUNO: There. It'll hold six charges now. The new ones start empty, mind. Recharge it at the hut.`]);
     });
     return;
   }
@@ -1502,16 +1647,23 @@ function make(id, backTo) {
   if (S.map === 'hut') burst(S.px, S.py - 0.5, '#fff3b0', 12);
   if (r.makes === 'machete') { G.give('machete'); S.flags.macheteGot = true; save(); closePanel(); chime(3); say(['Bruno hammers, quenches, and polishes. He hands you a fine machete with a bark-wrapped grip.', 'BRUNO: For vines and brambles. Not fingers.', '(You can cut thickets, vines and weeds now.)']); return; }
   if (['smithy', 'mill', 'leather', 'paper', 'crafts'].includes(r.station)) {
-    G.give(r.makes, r.n || 1); closePanel(); chime(2);
+    G.give(r.makes, r.n || 1); closePanel(); chime(2); /* trades */
     say([{ smithy: 'Bruno hammers away at the anvil, sparks flying.', mill: 'Barnaby bustles off and comes back with his paws full.', leather: 'Rufus gets to work.', paper: 'Marigold honks, flaps, and bustles about the racks.', crafts: 'Tilly scurries up a shelf and comes back down with it, beaming.' }[r.station], `You get ${ITEMS[r.makes].name}${r.n ? ' ×' + r.n : ''}.`]);
     return;
   }
   if (r.station === 'bakery') { G.give(r.makes); closePanel(); chime(2); say([`Rosie bustles about, and soon hands you a warm ${ITEMS[r.makes].name}.`, 'ROSIE: Fresh from the oven! It never goes cold now, you know.']); return; }
+  if (r.id === 'enchcrystal') {
+    G.give('glowcrystal'); closePanel(); chime(3); save();
+    say(freeOne ? ['FENNEL: Ooh, a quarry crystal! These are special stones. They can hold magic, if someone shows them how.', 'Fennel hugs the crystal and spins, trailing sparkles... and it begins to glow, white and blue turning to gold and orange.', 'FENNEL: There! Your first one\'s free. Grind it at the mortar and it\'ll break into lots of little shards, each one full of magic.']
+      : ['Fennel hugs the crystal and spins, trailing sparkles. It glows gold and orange.', 'FENNEL: Another one, all filled up!']);
+    return;
+  }
   if (r.makes) {
-    G.give(r.makes); blip(800);
+    G.give(r.makes, r.n || 1); blip(800);
     // stay at the station (or hop back) so the next step is one tap away
-    if (backTo) { toast(`🥣 You grind it into ${ITEMS[r.makes].name}.`); openStation(backTo); }
-    else { toast(r.station === 'mortar' ? `🥣 Grind, grind... ${ITEMS[r.makes].name}!` : `🔨 You join them into a ${ITEMS[r.makes].name}.`); openStation(r.station); }
+    const nm = ITEMS[r.makes].name + (r.n ? ' ×' + r.n : '');
+    if (backTo) { toast(`🥣 You grind it into ${nm}.`); openStation(backTo); }
+    else { toast(['mortar', 'fbench'].includes(r.station) ? `🥣 Grind, grind... ${nm}!` : `🔨 You join them into a ${nm}.`); openStation(r.station); }
     return;
   }
   closePanel();
@@ -1721,6 +1873,80 @@ function openSignpost() {
   draw();
   $('panel').classList.add('show');
 }
+const OWL_BOOKS = {
+  symbols: ['AMBROSE: Symbols! The marks carved all over this land. The rune by your hut, the signs on the Keep. Very useful, if you want to read the land like a book.'],
+  vegetation: ['AMBROSE: Vegetation. Every plant from here to the hills, and which ones are good for what. Spell-makers swear by it.'],
+  creatures: ['AMBROSE: Creatures of Hexwood. Who lives where, and what they like. You\'ll find friends in there you haven\'t met yet.'],
+  moss: ['AMBROSE: Old Moss. Ah. That one is about the keeper of this land, before the hex. Read it. Then come and ask me about Moss.'],
+};
+const OWL_ITEMS = {
+  crystal: ['Hmm! Clear as ice, and cold... and it hums. Do you hear that? Very faint.', 'I confess I don\'t know what it is. A fairy would know more about such things than an old owl. Ask Fennel.'],
+  glowcrystal: ['That crystal is full of fairy magic now. Fennel\'s doing, I\'d wager. Grind it and the magic goes wherever the dust goes.'],
+  shard: ['A crystal shard. Tiny, but it carries a great deal of magic. That\'s why your powders work.'],
+  crystaldust: ['Crystal dust, fine as flour. It spreads magic thin and wide. Fennel would know best how to use it.'],
+  tbutton: ['A silver coat button with a curly T. Very fine work. Somebody important lost that... or somebody dreamy and careless.'],
+  locket: ['A locket engraved "Tig". I remember that name. Ask me about Tig, if you like.'],
+  goblet: ['Silver, from the Keep. The looping knot on it is the Keep\'s old mark. They drank toasts from those at the Games.'],
+  compass: ['A brass compass from the old signpost. It always points true north. North is where the Blue Tower stands, they say.'],
+  mossnote: ['"Keep the fires lit, the lights on, the music playing." That\'s Moss\'s hand. I\'d know it anywhere.'],
+  wisp: ['A Wisp Feather! Wisps were the land\'s little lantern-keepers. Their feathers are pure writing magic.'],
+  bead: ['A blue glass bead. Pretty, and nothing more. Fennel adores that sort of thing.'],
+  pick: ['A miner\'s pick, from the Keep\'s storeroom. The quarry folk used to sing while they swung those.'],
+};
+function openAskOwl() {
+  const ks = Object.keys(S.inv).filter(k => S.inv[k] > 0 && ITEMS[k]);
+  $('ptitle').textContent = '🦉 Ask Ambrose about...';
+  $('pbody').innerHTML = '<p class="muted small">Tap something from your backpack.</p><div class="askgrid">' + ks.map(k => `<button data-ask="${k}">${ITEMS[k].icon}<br><span>${ITEMS[k].name}</span></button>`).join('') + '</div>';
+  $('pbody').querySelectorAll('[data-ask]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); G.owlAbout(b.dataset.ask); }));
+  $('panel').classList.add('show');
+}
+function gardenFairyPos(i) { const o = OBJECTS.find(o => o.id === 'gfairy' + i); return { x: o.tx + 0.5, y: o.ty + 0.5 }; }
+function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+
+// ---------------------------------------------------------------- the cracked gate spell on the Keep's stairs: slide the pieces back into the square
+const GP_SHAPE = ['AAABBB', 'ACCCBD', 'ACEEDD', 'FCEEDG', 'FFEGGG', 'FFFGGG'];
+const GP_START = { A: [0.8, 0.8], B: [7.6, 1.6], C: [13.2, 0.9], D: [14.6, 7.2], E: [14.2, 12.8], F: [7.4, 13.2], G: [0.8, 7.0] };
+const GP_COLORS = { A: '#f5b3b3', B: '#f7cf9e', C: '#f3ef9c', D: '#b9eaa8', E: '#a8e3e0', F: '#aac6f2', G: '#d4b8f0' };
+function openGatePuzzle() {
+  const pieces = Object.keys(GP_START).map(id => {
+    const cells = []; GP_SHAPE.forEach((r, y) => r.split('').forEach((c, x) => { if (c === id) cells.push([x, y]); }));
+    const mx = Math.min(...cells.map(c => c[0])), my = Math.min(...cells.map(c => c[1]));
+    return { id, cells: cells.map(([x, y]) => [x - mx, y - my]), tx: 6 + mx, ty: 6 + my, x: GP_START[id][0], y: GP_START[id][1] };
+  });
+  $('ptitle').textContent = '✨ The Cracked Gate Spell';
+  const size = Math.min(360, Math.floor(($('panel').clientWidth || 380) - 36));
+  $('pbody').innerHTML = `<p class="muted small">Drag the drifting pieces back into the square. They don't turn. When every piece is close to its place, the spell mends itself.</p><canvas id="gpc" width="${size * 2}" height="${size * 2}" style="width:${size}px;height:${size}px;touch-action:none;display:block;margin:6px auto;border-radius:14px"></canvas><button class="wide" id="gpdone">Step back</button>`;
+  const cv = $('gpc'), c2 = cv.getContext('2d'), U = size * 2 / 18;
+  let drag = null, solved = 0, raf;
+  const draw = (tm) => {
+    c2.clearRect(0, 0, cv.width, cv.height);
+    const bg = c2.createRadialGradient(cv.width / 2, cv.height / 2, U, cv.width / 2, cv.height / 2, U * 12); bg.addColorStop(0, '#e8e6ef'); bg.addColorStop(1, '#b9b6c6'); c2.fillStyle = bg; c2.fillRect(0, 0, cv.width, cv.height);
+    for (let i = 0; i < 14; i++) { const t = tm / 4000 + i; c2.fillStyle = 'rgba(255,255,255,0.18)'; c2.beginPath(); c2.ellipse((Math.sin(t * 0.7 + i) * 0.4 + 0.5) * cv.width, ((i * 0.37 + t * 0.03) % 1) * cv.height, U * 3, U * 1.2, 0, 0, 7); c2.fill(); }
+    c2.strokeStyle = 'rgba(70,66,84,0.75)'; c2.lineWidth = U * 0.12; c2.setLineDash([U * 0.4, U * 0.25]); c2.strokeRect(6 * U, 6 * U, 6 * U, 6 * U); c2.setLineDash([]);
+    c2.fillStyle = 'rgba(70,66,84,0.12)'; c2.fillRect(6 * U, 6 * U, 6 * U, 6 * U);
+    pieces.forEach(p => {
+      const px = solved ? p.tx : p.x, py = solved ? p.ty : p.y;
+      c2.fillStyle = GP_COLORS[p.id]; c2.globalAlpha = drag && drag.p === p ? 0.95 : 0.82;
+      p.cells.forEach(([cx, cy]) => { c2.beginPath(); c2.roundRect ? c2.roundRect((px + cx) * U + 1, (py + cy) * U + 1, U - 2, U - 2, U * 0.2) : c2.rect((px + cx) * U + 1, (py + cy) * U + 1, U - 2, U - 2); c2.fill(); });
+      c2.globalAlpha = 1;
+    });
+    if (solved) { const k = Math.min(1, (tm - solved) / 500); c2.fillStyle = `rgba(255,240,180,${0.6 * Math.sin(k * Math.PI)})`; c2.fillRect(5.5 * U, 5.5 * U, 7 * U, 7 * U); if (k >= 1) { finish(); return; } }
+    raf = requestAnimationFrame(draw);
+  };
+  const finish = () => { cancelAnimationFrame(raf); closePanel(); S.flags.stairGate = true; ['k_uphall', 'k_study', 'k_living', 'keepup2'].forEach(z => G.setZone(z, 0)); save(); chime(4); burst(3, 13.5, '#fff3b0', 36);
+    say(['The last piece slides home. The whole square flashes gold... and the gate spell lets out a long, contented sigh and fades away.', 'The stairs up are open.']); };
+  const pt = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 18, (e.clientY - r.top) / r.height * 18]; };
+  cv.addEventListener('pointerdown', e => { e.stopPropagation(); if (solved) return; const [x, y] = pt(e);
+    for (let i = pieces.length - 1; i >= 0; i--) { const p = pieces[i]; if (p.cells.some(([cx, cy]) => x >= p.x + cx && x < p.x + cx + 1 && y >= p.y + cy && y < p.y + cy + 1)) { drag = { p, ox: x - p.x, oy: y - p.y }; pieces.splice(i, 1); pieces.push(p); cv.setPointerCapture(e.pointerId); break; } } });
+  cv.addEventListener('pointermove', e => { if (!drag) return; e.stopPropagation(); const [x, y] = pt(e); drag.p.x = clamp(x - drag.ox, 0, 18 - 1); drag.p.y = clamp(y - drag.oy, 0, 18 - 1); });
+  cv.addEventListener('pointerup', e => { if (!drag) return; e.stopPropagation(); drag = null; blip(600);
+    if (pieces.every(p => Math.abs(p.x - p.tx) <= 0.5 && Math.abs(p.y - p.ty) <= 0.5)) { solved = performance.now(); chime(3); } });
+  $('gpdone').addEventListener('click', e => { e.stopPropagation(); cancelAnimationFrame(raf); closePanel(); });
+  $('panel').classList.add('show');
+  raf = requestAnimationFrame(draw);
+  window._gp = pieces;   // for testing
+}
+
 function openShelf() {
   const draw = () => {
     $('ptitle').textContent = '🗄️ Spell Shelf';
@@ -1761,7 +1987,7 @@ function openSeal() {
 // ---------------------------------------------------------------- reading library books
 let reading = null;
 function openBook(id) {
-  reading = { id, page: 0 };
+  reading = { id, page: 0 }; if (S.booksRead) { S.booksRead[id] = true; save(); }
   renderBook();
   $('panel').classList.add('show');
 }
@@ -1901,7 +2127,9 @@ const EXITS = [
   ['sunnylane', 'S', 13, 18, 'keepyard', 15.5, 0.9], ['keepyard', 'N', 13, 18, 'sunnylane', 15.5, -0.9],
   ['keepyard', 'E', 12, 16, 'westside', 0.9, 13.5], ['westside', 'W', 11, 16, 'keepyard', -0.9, 14.5],
   ['westside', 'E', 11, 16, 'cquarry', 0.9, 13.5, () => G.flag('gateOpen')], ['cquarry', 'W', 11, 16, 'westside', -0.9, 13.5],
-  ['westside', 'S', 13, 18, 'swamp', 15.5, 0.9], ['swamp', 'N', 13, 18, 'westside', 15.5, -0.9],
+  ['westside', 'S', 13, 18, 'swamp', 15.5, 0.9],
+  ['crossroads', 'S', 13, 18, 'westside', 15.5, 0.9, () => G.flag('rocksCleared')], ['westside', 'N', 13, 18, 'crossroads', 15.5, -0.9, () => G.flag('rocksCleared')],
+  ['crossroads', 'E', 8, 13, 'fairygarden', 0.9, 10.5, () => G.flag('veilOpen')], ['fairygarden', 'W', 8, 13, 'crossroads', -0.9, 10.5], ['swamp', 'N', 13, 18, 'westside', 15.5, -0.9],
 ];
 function edgeExits() {
   if (fadeDir || paused) return;
@@ -2001,6 +2229,9 @@ function render(t) {
   }
   creatures.forEach(c => { if (!c.gone) list.push({ y: c.y + 0.2, f: () => drawCreature(c, t) }); });
   list.push({ y: S.py + 0.3, f: () => drawHero(t) });
+  m.objs.forEach(o => { if (o.secret && !S.revealed[o.id] && (!o.vis || o.vis())) { const k = Math.sin(t * 1.3 + o.tx * 1.7 + o.ty); if (k > 0.93) list.push({ y: o.ty + 1, f: () => star(sx(o.tx) + TS * 0.5, sy(o.ty) + TS * 0.4, TS * 0.06 * (k - 0.9) * 12, 'rgba(255,255,235,0.85)') }); } });
+  Object.keys(S.boulders || {}).forEach(id => { const b = S.boulders[id], car = carrying && carrying.kind === 'boulder' && carrying.id === id;
+    if (car || b.map === S.map) { const bx = car ? carrying.bx : b.x, by = car ? carrying.by : b.y; list.push({ y: by + 2, f: () => drawBoulder(bx, by, car, t) }); } });
   if (S.wagon && S.wagon.map === S.map) { const w = S.wagon; list.push({ y: w.y + 0.3, f: () => {
     const wx = w.x * TS - camX - TS * 0.75, wy = w.y * TS - camY - TS * 0.75;
     if (w.pulling) { ctx.strokeStyle = '#6a4a32'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(wx + TS * 1.4, wy + TS * 0.55); ctx.lineTo(S.px * TS - camX, S.py * TS - camY - TS * 0.1); ctx.stroke(); }
@@ -2565,7 +2796,7 @@ const DRAW = {
     ctx.fillStyle = C('#4e3220', g); for (let r = 0; r < 3; r++) ctx.fillRect(x + 6, y - h * 0.5 + r * h * 0.48, w - 12, h * 0.4);
     const cols = ['#a0566b', '#5b6aa8', '#4f9346', '#c99a3e', '#7a5a9a', '#3a8a8a', '#c4704a'];
     for (let r = 0; r < 3; r++) { let bx = x + 8; let i = 0; while (bx < x + w - 12) { const lx = Math.round(bx - x), bw = 5 + hash(lx, r + o.tx) * 6, bh = h * (0.28 + hash(r, lx) * 0.1); ctx.fillStyle = C(cols[(i + r + o.tx) % cols.length], g); ctx.fillRect(bx, y - h * 0.12 + r * h * 0.48 - bh, bw, bh); bx += bw + 1.5; i++; } }
-    if (!S.booksSeen[o.book]) { const k = 0.5 + 0.5 * Math.sin(Date.now() / 300); star(x + w * 0.8, y - h * 0.5, TS * 0.07 * (0.6 + k * 0.4), 'rgba(255,240,180,0.9)'); }
+    if (o.book && BOOKS[o.book] && !S.booksSeen[o.book]) { const k = 0.5 + 0.5 * Math.sin(Date.now() / 300); star(x + w * 0.8, y - h * 0.5, TS * 0.07 * (0.6 + k * 0.4), 'rgba(255,240,180,0.9)'); }
   },
   owldesk(o, x, y, w, h, g, t) {
     // owl on a perch behind the desk
@@ -2806,6 +3037,56 @@ const DRAW = {
     else { ctx.strokeStyle = '#2a2a2a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + w * 0.3, y + h * 0.05); ctx.lineTo(x + w * 0.45, y + h * 0.2); ctx.lineTo(x + w * 0.4, y + h * 0.33); ctx.stroke(); }
   },
   none() {},
+  planter(o, x, y, w, h, g, t) {
+    const open = G.flag('fairyQuestStarted') && (o.flower !== 'four' || (S.fq && S.fq.want && S.fq.want.flower === 'f_four') || G.flag('gardenDone'));
+    const gg = open ? g : 1;
+    ctx.fillStyle = C('#7a543b', gg); rr(x + 2, y + h * 0.45, w - 4, h * 0.5, 4); ctx.fill();
+    ctx.fillStyle = C('#5a3c2a', gg); ctx.fillRect(x + 4, y + h * 0.45, w - 8, 4);
+    const col = { rose: '#d8344a', lily: '#f4e6f0', daisy: '#ffffff', bluebell: '#6a7ae0', four: '#ffd34a' }[o.flower];
+    const n = o.flower === 'four' ? 1 : 5;
+    for (let i = 0; i < n; i++) { const fx = x + w * (n === 1 ? 0.5 : 0.15 + i * 0.175), fy = y + h * (0.2 + (i % 2) * 0.12) + Math.sin(t * 1.5 + i) * 1.5;
+      ctx.strokeStyle = C('#5a8a3a', gg); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(fx, y + h * 0.5); ctx.lineTo(fx, fy); ctx.stroke();
+      if (open) { if (o.flower === 'four') { for (let k = 0; k < 4; k++) { ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(fx + Math.cos(k * 1.571) * 6, fy + Math.sin(k * 1.571) * 6, 6, 4, k * 1.571, 0, 7); ctx.fill(); } ctx.fillStyle = '#e07a2a'; circ(fx, fy, 3); ctx.fill(); if (Math.sin(t * 3) > 0.4) star(fx + 8, fy - 8, TS * 0.07, 'rgba(255,255,220,0.95)'); }
+        else { ctx.fillStyle = col; for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.ellipse(fx + Math.cos(k * 1.26) * 4, fy + Math.sin(k * 1.26) * 4, 4, 2.6, k * 1.26, 0, 7); ctx.fill(); } ctx.fillStyle = o.flower === 'daisy' ? '#f2c230' : '#f8e0a0'; circ(fx, fy, 2.2); ctx.fill(); } }
+      else { ctx.fillStyle = '#9a969e'; ctx.beginPath(); ctx.ellipse(fx, fy, 3, 5, 0, 0, 7); ctx.fill(); } }
+  },
+  potplant(o, x, y, w, h, g) {
+    ctx.fillStyle = C('#b06a4a', g); ctx.beginPath(); ctx.moveTo(x + w * 0.3, y + h * 0.5); ctx.lineTo(x + w * 0.7, y + h * 0.5); ctx.lineTo(x + w * 0.62, y + h * 0.95); ctx.lineTo(x + w * 0.38, y + h * 0.95); ctx.fill();
+    const up = G.flag('fairyHelp0') || G.flag('gardenDone');
+    ctx.fillStyle = C(up ? '#4f8a4a' : '#7a8a6a', g); for (let i = 0; i < 6; i++) { ctx.save(); ctx.translate(x + w / 2, y + h * 0.5); ctx.rotate(-1.4 + i * 0.56); ctx.beginPath(); ctx.ellipse(0, -h * (up ? 0.45 : 0.3), w * 0.09, h * (up ? 0.4 : 0.3), up ? 0 : 0.5, 0, 7); ctx.fill(); ctx.restore(); }
+  },
+  gfairy(o, x, y, w, h, g, t) {
+    const q = S.fq || {}, active = q.active === o.n, hiding = q.active !== null && q.active !== undefined && !active;
+    let ox = 0, oy = Math.sin(t * 2 + o.n) * 3;
+    if (hiding) { const dx = (o.tx + 0.5) - S.px, dy = (o.ty + 0.5) - S.py, d = Math.hypot(dx, dy) || 1; if (d < 3) { ox = dx / d * (3 - d) * TS * 0.5; oy += dy / d * (3 - d) * TS * 0.5; } ox += Math.sin(t * 6 + o.n) * 4; }
+    const cx = x + w / 2 + ox, cy = y + h * 0.4 + oy, col = ['#ffb3d9', '#b3e0ff', '#c9ffb3', '#ffe9a8', '#e0c8ff'][o.n];
+    if (active) { const gl = ctx.createRadialGradient(cx, cy, 0, cx, cy, TS * 0.6); gl.addColorStop(0, 'rgba(255,250,200,0.6)'); gl.addColorStop(1, 'rgba(255,250,200,0)'); ctx.fillStyle = gl; circ(cx, cy, TS * 0.6); ctx.fill(); }
+    const gray = !active; const flap = active ? Math.sin(t * 20) * 0.4 : 0.1;
+    ctx.fillStyle = gray ? 'rgba(190,190,200,0.7)' : 'rgba(255,255,255,0.75)';
+    [-1, 1].forEach(sd => { ctx.beginPath(); ctx.ellipse(cx + sd * TS * 0.12, cy - TS * 0.05, TS * 0.12, TS * 0.07 * (1 - flap), sd * 0.6, 0, 7); ctx.fill(); });
+    ctx.fillStyle = gray ? '#9a969e' : col; circ(cx, cy, TS * 0.07); ctx.fill();
+    ctx.fillStyle = gray ? '#b8b4be' : '#ffe0c8'; circ(cx, cy - TS * 0.1, TS * 0.05); ctx.fill();
+    if (active && Math.sin(t * 5) > 0.5) star(cx + TS * 0.15, cy - TS * 0.2, TS * 0.05, 'rgba(255,255,220,0.95)');
+  },
+  vinemound(o, x, y, w, h, g, t) {
+    ctx.fillStyle = 'rgba(0,0,0,0.15)'; ctx.beginPath(); ctx.ellipse(x + w / 2, y + h * 0.9, w * 0.5, h * 0.12, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = C('#4f7a3a', g); ctx.beginPath(); ctx.moveTo(x, y + h * 0.9); ctx.quadraticCurveTo(x + w * 0.1, y + h * 0.1, x + w * 0.5, y + h * 0.05); ctx.quadraticCurveTo(x + w * 0.9, y + h * 0.1, x + w, y + h * 0.9); ctx.fill();
+    ctx.strokeStyle = C('#3a5a2a', g); ctx.lineWidth = 3; for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.moveTo(x + w * (0.1 + i * 0.15), y + h * 0.9); ctx.bezierCurveTo(x + w * (0.2 + i * 0.1), y + h * 0.3, x + w * (0.6 - i * 0.05), y + h * 0.4, x + w * (0.5 + hash(i, 2) * 0.3), y + h * 0.15); ctx.stroke(); }
+    for (let i = 0; i < 3; i++) { const k = (t * 0.4 + i / 3) % 1; ctx.fillStyle = `rgba(220,255,200,${0.9 * (1 - k)})`; circ(x + w * (0.3 + i * 0.2) + Math.sin(t + i) * 5, y + h * (0.3 - k * 0.9), 2); ctx.fill(); }
+  },
+  fbench(o, x, y, w, h, g, t) {
+    ctx.fillStyle = 'rgba(0,0,0,0.15)'; ctx.beginPath(); ctx.ellipse(x + w / 2, y + h * 0.9, w * 0.5, h * 0.1, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = C('#6a4a32', g); ctx.fillRect(x + w * 0.1, y + h * 0.45, w * 0.12, h * 0.45); ctx.fillRect(x + w * 0.78, y + h * 0.45, w * 0.12, h * 0.45);
+    ctx.fillStyle = C('#a87a4e', g); rr(x + 2, y + h * 0.25, w - 4, h * 0.25, 8); ctx.fill();
+    ctx.strokeStyle = C('#4f8a3a', g); ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x + w * 0.1, y + h * 0.9); ctx.bezierCurveTo(x, y + h * 0.5, x + w * 0.3, y + h * 0.1, x + w * 0.5, y + h * 0.25); ctx.stroke();
+    ctx.fillStyle = C('#7ac060', g); [[0.15, 0.6], [0.25, 0.3], [0.85, 0.7]].forEach(([a, b]) => { ctx.beginPath(); ctx.ellipse(x + w * a, y + h * b, 4, 2.5, 0.6, 0, 7); ctx.fill(); });
+    ctx.fillStyle = '#b8b2be'; ctx.beginPath(); ctx.ellipse(x + w * 0.3, y + h * 0.28, w * 0.1, h * 0.06, 0, 0, 7); ctx.fill();
+    if (Math.sin(t * 2) > 0) star(x + w * 0.7, y + h * 0.2, TS * 0.07, 'rgba(230,255,210,0.95)');
+  },
+  mushring(o, x, y, w, h, g) {
+    for (let i = 0; i < 10; i++) { const a = i * 0.628, mx = x + w / 2 + Math.cos(a) * w * 0.45, my = y + h / 2 + Math.sin(a) * h * 0.4;
+      ctx.fillStyle = C('#f2ede4', g); ctx.fillRect(mx - 1.5, my - 2, 3, 5); ctx.fillStyle = C(i % 2 ? '#d84a4a' : '#e8a05a', g); ctx.beginPath(); ctx.ellipse(mx, my - 2, 5, 3.5, 0, Math.PI, 0); ctx.fill(); }
+  },
   vein(o, x, y, w, h, g, t) {
     const mined = veinMined(o.id), soft = S.soft[o.id];
     ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.beginPath(); ctx.ellipse(x + w / 2, y + h * 0.88, w * 0.48, h * 0.14, 0, 0, 7); ctx.fill();
@@ -3140,6 +3421,8 @@ function startGame(fresh) {
   // repair chain state from a save made mid-sequence
   if (S.flags.chainChip) { S.flags.chipsInHollow = true; if (!S.clues.find(c => c.id === 'chipmunks')) S.clues.push({ id: 'chipmunks', text: CLUES.chipmunks, done: false }); }
   S.given = S.given || {}; S.cut = S.cut || {}; S.visited = S.visited || {}; S.shelf = S.shelf || []; S.crys = S.crys || {}; S.veins = S.veins || {}; S.soft = S.soft || {}; S.mineSkill = S.mineSkill || 0; S.oreBin = S.oreBin || 0;
+  S.boulders = S.boulders || { b0: { map: 'crossroads', x: 14, y: 18 }, b1: { map: 'crossroads', x: 16, y: 18 }, b2: { map: 'crossroads', x: 15, y: 20 } };
+  if (!S.booksRead) S.booksRead = Object.assign({}, S.booksSeen);
   if (S.map === 'keep' && !S.keepTurned) { S.px = 16.2; S.py = 15; }
   if (S.map === 'keepyard' && !S.keepTurned) { S.px = 20.5; S.py = 3; } S.keepTurned = true;
   for (const z of allZones()) if (typeof S.zones[z.id] !== 'number') S.zones[z.id] = z.id === 'library' ? 0 : 1;

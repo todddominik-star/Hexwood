@@ -2,7 +2,7 @@
 // Object "act" functions run at play time and use the G helpers in game.js.
 'use strict';
 
-const VERSION = 'v12';
+const VERSION = 'v13';
 const VILLAGE_NAME = 'Thistledown';
 
 // ---------------------------------------------------------------- items
@@ -58,6 +58,12 @@ const ITEMS = {
   sand:       { name: 'Quarry Sand',   icon: '⏳', kind: 'ingredient', desc: 'Fine, dry sand from the floor of the Copper Quarry.' },
   wheel:      { name: 'Wagon Wheel',   icon: '☸️', kind: 'tool',       desc: 'A sturdy wooden wheel from Fox\'s tent. Just the right size for the ore wagon.' },
   grease:     { name: 'Pot of Grease', icon: '🫙', kind: 'tool',       desc: 'Thick axle grease from Fox. Smells terrible. Works wonders.' },
+  crystaldust:{ name: 'Crystal Dust',  icon: '✨', kind: 'ingredient', desc: 'A crystal shard ground to glittering dust. Fennel says it spreads magic thin and wide.' },
+  f_rose:     { name: 'Conservatory Rose',  icon: '🌹', kind: 'flower', desc: 'A deep red rose from the Keep\'s conservatory.' },
+  f_lily:     { name: 'Conservatory Lily',  icon: '🪷', kind: 'flower', desc: 'A pale, sweet-smelling lily from the Keep\'s conservatory.' },
+  f_daisy:    { name: 'Moon Daisy',         icon: '🌼', kind: 'flower', desc: 'A big white daisy with a golden middle, from the Keep\'s conservatory.' },
+  f_bluebell: { name: 'Bluebell',           icon: '🔔', kind: 'flower', desc: 'A nodding blue flower from the Keep\'s conservatory. It rings, very faintly.' },
+  f_four:     { name: 'Four-Petal Flower',  icon: '🍀', kind: 'flower', desc: 'The rare four-petal flower. The only place it grows is the Keep\'s conservatory.' },
   doorknob:   { name: 'Brass Doorknob', icon: '🟡', kind: 'tool',      desc: 'A doorknob from the Keep\'s storeroom. Some door must be missing it.' },
   quarrykey:  { name: 'Quarry Key',    icon: '🗝️', kind: 'tool',       desc: 'A big iron key on a ring, tagged "COPPER QUARRY GATE".' },
   pick:       { name: 'Pick',          icon: '⛏️', kind: 'tool',       desc: 'A miner\'s pick, mended good as new. For quarry work.' },
@@ -249,6 +255,11 @@ const RECIPES = [
   { id: 'enchcrystal', station: 'fairy', req: () => G.has('crystal'), needs: { crystal: 1 }, makes: 'glowcrystal', verb: 'Enchant', free: () => !G.flag('firstCrystal'), note: 'Fennel enchants your first crystal for free.' },
   { id: 'shards', station: 'mortar', req: () => G.has('glowcrystal'), needs: { glowcrystal: 1 }, makes: 'shard', n: 8, verb: 'Grind' },
   { id: 'soften', station: 'mortar', page: 'soften', needs: { shard: 1, sand: 1, ash: 1 }, spell: 'softpowder', verb: 'Grind' },
+  { id: 'cryst',  station: 'mortar', req: () => G.has('shard'), needs: { shard: 1 }, makes: 'crystaldust', verb: 'Grind' },
+  { id: 'fb_cdust',  station: 'fbench', page: 'carry',  needs: { copper: 1 }, makes: 'copperdust', verb: 'Grind' },
+  { id: 'fb_carry',  station: 'fbench', page: 'carry',  needs: { silk: 1, copperdust: 1, featherred: 1, featherblue: 1, featheryellow: 1, rope: 1 }, keep: ['rope'], spell: 'carryrope', verb: 'Knot' },
+  { id: 'fb_shards', station: 'fbench', req: () => G.has('glowcrystal'), needs: { glowcrystal: 1 }, makes: 'shard', n: 8, verb: 'Grind' },
+  { id: 'fb_soften', station: 'fbench', page: 'soften', needs: { shard: 1, sand: 1, ash: 1 }, spell: 'softpowder', verb: 'Grind' },
   { id: 'cdust',  station: 'mortar', page: 'carry', needs: { copper: 1 }, makes: 'copperdust', verb: 'Grind' },
   { id: 'carry',  station: 'bench',  page: 'carry', needs: { silk: 1, copperdust: 1, featherred: 1, featherblue: 1, featheryellow: 1, rope: 1 }, keep: ['rope'], spell: 'carryrope', verb: 'Knot' },
   { id: 'rope',      station: 'crafts', req: () => G.flag('craftsOpen'), needs: { bark: 2 }, makes: 'rope', verb: 'Trade' },
@@ -264,7 +275,7 @@ const RECIPES = [
     label: 'Leather satchel (carry twice as much)', icon: '🎒' },
 ];
 
-const STATION_NAMES = { mortar: 'Mortar & Pestle', bench: 'Workbench', fairy: 'Fennel the Fairy', bakery: 'Rosie\'s Bakery', smithy: 'Bruno\'s Smithy', mill: 'Barnaby\'s Mill', leather: 'Rufus\'s Leather Goods', paper: 'Marigold\'s Paper Workshop', crafts: 'Tilly\'s Crafting Supplies' };
+const STATION_NAMES = { fbench: 'Fairy Workbench', mortar: 'Mortar & Pestle', bench: 'Workbench', fairy: 'Fennel the Fairy', bakery: 'Rosie\'s Bakery', smithy: 'Bruno\'s Smithy', mill: 'Barnaby\'s Mill', leather: 'Rufus\'s Leather Goods', paper: 'Marigold\'s Paper Workshop', crafts: 'Tilly\'s Crafting Supplies' };
 
 // ---------------------------------------------------------------- maps
 // Tile legend:
@@ -621,6 +632,40 @@ const KEEP_MAP_SOUTH = [
 const KEEP_MAP = (() => { const o = KEEP_MAP_SOUTH, W = o[0].length, H = o.length, r = [];
   for (let y = 0; y < W; y++) { let row = ''; for (let x = 0; x < H; x++) row += o[x][W - 1 - y]; r.push(row); } return r; })();
 
+// The Keep's upper floors (same footprint as the ground floor, turned the same way).
+const KEEPUP_MAP = KEEP_MAP.map(r => r.replace(/D/g, 'S').replace(/r/g, '_'));
+const KEEPUP2_MAP = (() => {
+  const rows = [];
+  for (let y = 0; y < 30; y++) {
+    let r = '';
+    for (let x = 0; x < 18; x++) {
+      const edge = x === 0 || x === 17 || y === 0 || y === 29;
+      let c = edge ? 'S' : '_';
+      if (y === 12 || y === 17) c = [3, 9, 14].includes(x) ? '_' : 'S';
+      if ((y < 12 || y > 17) && (x === 6 || x === 12)) c = 'S';
+      if (y >= 13 && y <= 16 && !edge) c = 'r';
+      r += c;
+    }
+    rows.push(r);
+  }
+  return rows;
+})();
+
+// C5 The Fairy Garden: behind the veil east of the Crossroads. A second veil on the far side hides the Reflecting Pool.
+function buildFairyGarden() {
+  const W = 32, H = 22, M = blankMap(W, H, 171);
+  M.rect(1, 1, W - 2, H - 2, ',');
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const r = M.R(); if (r < 0.14) M.set(x, y, ':'); }
+  const blob = (cx, cy, rx, ry, c) => { for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 < 1) M.set(x, y, c); };
+  blob(16, 15, 3.2, 2, '~');
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const edge = x < 3 || x > 28 || y < 3 || y > 18; if (edge && M.R() < 0.8) M.set(x, y, M.R() < 0.6 ? 'B' : 'T'); }
+  M.rect(0, 10, 7, 11, '='); M.rect(24, 10, W - 1, 11, '=');
+  for (let x = 7; x < 24; x++) { const y = 10 + Math.round(Math.sin((x - 7) / 17 * Math.PI) * -3); M.set(x, y, '='); M.set(x, y + 1, '='); }
+  [[5, 4], [9, 17], [26, 4], [25, 16], [12, 3]].forEach(([x, y]) => M.rect(x - 1, y - 1, x + 1, y + 1, ','));
+  M.rect(19, 4, 22, 6, ',');
+  return M.done();
+}
+
 // The Keep's lower floor: four storerooms off a hall.
 const KEEPLOW_MAP = [
   'SSSSSSSSSSSSSSSSSS',
@@ -699,6 +744,14 @@ const ZONES = {
     { id: 'k_ballroom', name: 'The Ballroom', rect: [0, 0, 17, 10] },
     { id: 'k_lobby',    name: 'The Great Hall', rect: [0, 11, 17, 18] },
   ],
+  keepup: [
+    { id: 'k_conserv', name: 'The Conservatory', rect: [0, 0, 17, 10] },
+    { id: 'k_study',   name: 'The Study', rect: [0, 19, 8, 29] },
+    { id: 'k_living',  name: 'The Living Room', rect: [9, 19, 17, 29] },
+    { id: 'k_uphall',  name: 'The Upper Hall', rect: [0, 11, 17, 18] },
+  ],
+  keepup2: [{ id: 'keepup2', name: 'The Bedrooms', rect: [0, 0, 17, 29] }],
+  fairygarden: [{ id: 'fairygarden', name: 'The Fairy Garden', rect: [0, 0, 31, 21] }],
   keeplow: [{ id: 'keeplow', name: 'The Storerooms', rect: [0, 0, 17, 15] }],
   village: [
     { id: 'v_bakery', name: 'The Bakery',      rect: [8, 8, 13, 12] },
@@ -931,11 +984,7 @@ const OBJECTS = [
   { id: 'shelf2', map: 'library', tx: 8, ty: 1, tw: 2, draw: 'bookshelf', book: 'vegetation', act: () => G.shelfAct('vegetation') },
   { id: 'shelf3', map: 'library', tx: 1, ty: 5, tw: 2, draw: 'bookshelf', book: 'creatures',  act: () => G.shelfAct('creatures') },
   { id: 'shelf4', map: 'library', tx: 8, ty: 5, tw: 2, draw: 'bookshelf', book: 'moss',       act: () => G.shelfAct('moss') },
-  { id: 'owldesk', map: 'library', tx: 4, ty: 2, tw: 3, draw: 'owldesk',
-    act: () => G.has('crystal') && !F('owlCrystal') ? { label: 'Show Ambrose the crystal', fn: () => { G.setFlag('owlCrystal'); G.say(['AMBROSE: Hmm! Clear as ice, and cold... and it hums. Do you hear that? Very faint.', 'AMBROSE: I confess I don\'t know what it is. Old books say little about quarry crystals. A fairy would know more about such things than an old owl.']); } }
-      : G.has('oddstone') && !F('owlSaw' + Math.min(3, G.count('oddstone'))) ? { label: 'Show Ambrose the odd stone', fn: () => G.owlStone() } : ({ label: 'Talk to Ambrose', fn: () => G.say(['AMBROSE: Hoo! Welcome, welcome. You opened my door, and the hex simply... let go. I am in your debt.',
-      'AMBROSE: These four shelves are all that\'s left of a fine collection. Read whatever you like. Just put the books back.',
-      'AMBROSE: And if you ever find something strange out there, bring it to me. I can\'t tell you if it\'s magical. That\'s Fennel\'s gift. But I can usually tell you what it was for.']) }) },
+  { id: 'owldesk', map: 'library', tx: 4, ty: 2, tw: 3, draw: 'owldesk', act: () => ({ label: 'Talk to Ambrose', fn: () => G.owlTalk() }) },
   { id: 'lrug', map: 'library', tx: 3, ty: 4, tw: 5, th: 2, solid: false, layer: 'floor', draw: 'rug', act: () => null },
   { id: 'ldoor', map: 'library', tx: 5, ty: 8, layer: 'wall', draw: 'ldoor',
     act: () => ({ label: 'Go outside', fn: () => G.goMap('village', 11, 5.6) }) },
@@ -945,7 +994,7 @@ const OBJECTS = [
       : { label: 'Look at the bee tree', fn: () => G.say(['Bees hum in and out of a hollow in the trunk. Golden honey glistens inside.', 'You\'d need a jar to collect any.']) } },
 
   // ---------- the Western Side (gray for now: what the tents give is still to be decided)
-  { id: 'wrockslide', map: 'westside', tx: 14, ty: 1, tw: 4, th: 2, draw: 'rockslide',
+  { id: 'wrockslide', map: 'westside', tx: 14, ty: 1, tw: 4, th: 2, draw: 'rockslide', vis: () => !F('rocksCleared'),
     act: () => ({ label: 'Look at the rockslide', fn: () => G.say(['The other side of the rockslide that blocks the Crossroads. The road north is buried under boulders.']) }) },
   ...[[4, 3, 0], [9, 6, 1], [20, 3, 2], [25, 7, 4], [5, 17, 5], [22, 17, 3]].map(([tx, ty, v], i) => ({ id: 'tent' + i, map: 'westside', tx, ty, tw: 3, th: 2, draw: 'tent', v,
     mend: [0, 1, 3].includes(i) ? 'tentM' + i : undefined,
@@ -979,10 +1028,7 @@ const OBJECTS = [
   { id: 'signpost4', map: 'crossroads', tx: 17, ty: 8, draw: 'signpost4',
     act: () => F('signpostSolved') ? { label: 'Read the signpost', fn: () => G.say(['North: Thistledown. West: The Keep. East: Fairy Woods. South: The Quarry. All pointing true again.']) }
       : { label: 'Look at the signpost', fn: () => G.say(['A tall, old signpost with four arms. They\'ve all spun loose in the wind and point every which way.', 'Something rattles inside the post when you touch it.'], () => G.openSignpost()) } },
-  { id: 'fairyveil', map: 'crossroads', tx: 30, ty: 9, th: 4, draw: 'veil', layer: 'normal',
-    act: () => ({ label: 'Look at the shimmer', fn: () => G.say(['The road east vanishes into a shimmering veil, like heat over a summer road. Behind it, trees glitter.', 'It gently pushes you back. The Fairy Woods aren\'t ready for visitors yet.', '(A later version.)']) }) },
-  { id: 'rockslide', map: 'crossroads', tx: 14, ty: 18, tw: 4, th: 3, draw: 'rockslide',
-    act: () => ({ label: 'Look at the rockslide', fn: () => G.say(['Boulders have tumbled across the south road toward the quarries. Far too heavy to move by hand.', 'If only there were a way to make heavy things light...']) }) },
+  { id: 'fairyveil', map: 'crossroads', tx: 30, ty: 9, th: 4, draw: 'veil', layer: 'normal', vis: () => !F('veilOpen'), act: () => G.veilAct() },
   { id: 'xwell', map: 'crossroads', tx: 22, ty: 5, draw: 'well',
     act: () => ({ label: 'Look in the well', fn: () => G.say(['An old travellers\' well. Someone has scratched four arrows into the stone rim: north, east, south and west.']) }) },
   ...[['red', 'v_red'], ['blue', 'v_blue'], ['yellow', 'v_yellow']].map(([c, bird], i) => ({ id: 'feather' + c, map: 'village', tx: [14, 27, 29][i], ty: [14, 8, 21][i], solid: false, draw: 'pickup', icon: '🪶',
@@ -1015,7 +1061,9 @@ const OBJECTS = [
   // ---------- inside the Keep (door on the east wall)
   { id: 'kdoor', map: 'keep', tx: 17, ty: 14, th: 2, layer: 'wall', draw: 'ldoor', act: () => ({ label: 'Go outside', fn: () => G.goMap('keepyard', 17.7, 11) }) },
   { id: 'kstairsup', map: 'keep', tx: 1, ty: 12, tw: 4, th: 3, solid: false, layer: 'floor', draw: 'kstairs', up: true,
-    act: () => ({ label: '⬆ Stairs up', fn: () => G.say(F('keepAwake') ? ['The gray light on the stairs has thinned to a faint shimmer... but it still won\'t let you pass.', '(The upper floors come in a later version.)'] : ['A curtain of gray light hangs across the stairs going up. It hums, and won\'t let you pass.']) }) },
+    act: () => F('stairGate') ? { label: '⬆ Stairs up', fn: () => G.goMap('keepup', 5.4, 13.4) }
+      : F('keepAwake') ? { label: '⬆ Look at the stairs', fn: () => G.say(['Across the stairs hangs an old gate spell, cracked to pieces by the hex. Its wispy fragments drift in a little fog.', 'Fit the pieces back into their square, and the spell might let you through.'], () => openGatePuzzle()) }
+      : { label: '⬆ Stairs up', fn: () => G.say(['A curtain of gray light hangs across the stairs going up. It hums, and won\'t let you pass.']) } },
   { id: 'kstairsdown', map: 'keep', tx: 1, ty: 15, tw: 4, th: 3, solid: false, layer: 'floor', draw: 'kstairs', up: false, mend: 'stairsMended', mendReady: () => F('stairsPlanked'),
     act: () => G.stairsDownAct() },
   { id: 'khearth', map: 'keep', tx: 1, ty: 20, tw: 3, draw: 'khearth', kindle: 'keepHearth',
@@ -1036,6 +1084,33 @@ const OBJECTS = [
   { id: 'kbar', map: 'keep', tx: 1, ty: 2, th: 5, draw: 'kbar', act: () => ({ label: 'Look at the bar', fn: () => G.say(['A little counter at the end of the ballroom, with dusty glasses upside down on a cloth. Someone once poured drinks here for the dancers.']) }) },
   ...[[3, 1, 'chair'], [4, 1, 'endtable'], [5, 1, 'chair'], [10, 1, 'chair'], [11, 1, 'endtable'], [12, 1, 'chair'], [14, 1, 'chair'], [15, 1, 'endtable'], [16, 1, 'chair'],
       [3, 9, 'chair'], [4, 9, 'endtable'], [5, 9, 'chair'], [15, 9, 'chair'], [16, 9, 'endtable']].map(([tx, ty, k], i) => ({ id: 'kball' + i, map: 'keep', tx, ty, draw: k, act: () => null })),
+  // ---------- the Keep, upper floor 1: conservatory (north), study (SW), living room (SE)
+  { id: 'upstairsdown', map: 'keepup', tx: 1, ty: 12, tw: 4, th: 3, solid: false, layer: 'floor', draw: 'kstairs', up: false, act: () => ({ label: '⬇ Stairs down', fn: () => G.goMap('keep', 5.4, 13.4) }) },
+  { id: 'upstairsup', map: 'keepup', tx: 1, ty: 15, tw: 4, th: 3, solid: false, layer: 'floor', draw: 'kstairs', up: true, act: () => ({ label: '⬆ Up to the bedrooms', fn: () => G.goMap('keepup2', 5.4, 14.6) }) },
+  ...[['rose', 3, 2], ['lily', 7, 2], ['daisy', 11, 2], ['bluebell', 15, 2]].map(([f, tx, ty]) => ({ id: 'cv_' + f, map: 'keepup', tx, ty, tw: 2, draw: 'planter', flower: f, act: () => G.flowerAct(f) })),
+  { id: 'cv_four', map: 'keepup', tx: 8, ty: 6, tw: 2, draw: 'planter', flower: 'four', act: () => G.flowerAct('four') },
+  ...[[2, 6], [14, 6], [5, 9], [12, 9]].map(([tx, ty], i) => ({ id: 'cplant' + i, map: 'keepup', tx, ty, draw: 'potplant', act: () => ({ label: 'Look at the plant', fn: () => G.say([F('fairyHelp0') ? 'A tall potted fern, perking up a little more every day.' : 'A tall potted plant, gray and drooping. It needs someone who knows plants.']) }) })),
+  { id: 'study1', map: 'keepup', tx: 1, ty: 20, tw: 2, layer: 'normal', draw: 'bookshelf', act: () => ({ label: 'Look at the books', fn: () => G.say(['Shelves of old ledgers and dusty records. Crop counts, guest lists for the Games, recipes for ink.']) }) },
+  { id: 'study2', map: 'keepup', tx: 4, ty: 20, tw: 2, layer: 'normal', draw: 'bookshelf', act: () => ({ label: 'Look at the books', fn: () => G.say(['Maps, mostly of places you don\'t recognize. One shows a tall blue tower, far to the north.']) }) },
+  { id: 'sdesk', map: 'keepup', tx: 3, ty: 24, tw: 3, th: 2, draw: 'kisland', act: () => ({ label: 'Look at the desk', fn: () => G.say(['A heavy writing desk. An inkwell dried to dust, and a letter that only says: "Dear Tig, the stars were bright again last night..." The rest is too faded to read.']) }) },
+  { id: 'closet', map: 'keepup', tx: 7, ty: 27, th: 2, draw: 'sdoor', act: () => ({ label: 'Look at the closet', fn: () => G.say(['A narrow closet door, stuck fast. Something inside rattles when you tug it. (Later.)']) }) },
+  { id: 'lfire', map: 'keepup', tx: 14, ty: 20, tw: 3, draw: 'khearth', act: () => ({ label: 'Look at the fireplace', fn: () => G.say(['A big stone fireplace. It shares its chimney with the kitchen hearth below, and it\'s warm to the touch.']) }) },
+  ...[[10, 23, 'chair'], [11, 23, 'chair'], [15, 23, 'chair'], [16, 23, 'chair'], [12, 25, 'endtable'], [10, 27, 'chair'], [16, 27, 'endtable']].map(([tx, ty, k], i) => ({ id: 'lv' + i, map: 'keepup', tx, ty, draw: k, act: () => null })),
+  { id: 'lrug2', map: 'keepup', tx: 11, ty: 24, tw: 4, th: 3, solid: false, layer: 'floor', draw: 'rug', act: () => null },
+  // ---------- the Keep, upper floor 2: bedrooms off a long hall; roof stairs at the east end
+  { id: 'up2down', map: 'keepup2', tx: 1, ty: 13, tw: 4, th: 4, solid: false, layer: 'floor', draw: 'kstairs', up: false, act: () => ({ label: '⬇ Stairs down', fn: () => G.goMap('keepup', 5.4, 16.4) }) },
+  { id: 'roofstairs', map: 'keepup2', tx: 14, ty: 13, tw: 3, th: 4, solid: false, layer: 'floor', draw: 'kstairs', up: true, act: () => ({ label: '⬆ Roof stairs', fn: () => G.say(['A narrow stair spirals up toward the roof, but the trapdoor at the top won\'t budge.', '(The roof comes in a later version.)']) }) },
+  ...[[2, 2], [8, 2], [14, 2], [2, 25], [8, 25], [14, 25]].map(([tx, ty], i) => ({ id: 'kbed' + i, map: 'keepup2', tx, ty, tw: 2, th: 2, draw: 'bed', act: () => ({ label: 'Look at the bed', fn: () => G.say([['A grand four-poster, made up neat as a pin, under a thick blanket of dust.', 'A narrow bed under the window. Someone left a book face-down on the pillow.', 'A guest bed with a quilt of little stars.', 'A child\'s bed, with a wooden toy hippogriff tucked beside the pillow.', 'A plain bed. The blanket is folded at the foot, as if someone left in a hurry.', 'A bed piled high with pillows. It looks wonderfully soft.'][i]]) }) })),
+  ...[[4, 8], [10, 8], [15, 8], [4, 21], [10, 21], [15, 21]].map(([tx, ty], i) => ({ id: 'kchest' + i, map: 'keepup2', tx, ty, draw: 'chest', act: () => ({ label: 'Look in the chest', fn: () => G.say(['Folded clothes and old linen. Nothing you need.']) }) })),
+  // ---------- the Fairy Garden
+  ...[[5, 4], [9, 17], [26, 4], [25, 16], [12, 3]].map(([tx, ty], i) => ({ id: 'gfairy' + i, map: 'fairygarden', tx, ty, solid: false, draw: 'gfairy', n: i, vis: () => !F('fairyHelp' + i), act: () => G.gardenFairyAct(i) })),
+  { id: 'vinemound', map: 'fairygarden', tx: 20, ty: 4, tw: 2, th: 2, draw: 'vinemound', seekable: true, vis: () => !F('fbenchFound'),
+    act: () => !S.revealed.vinemound ? { label: 'Look at the vines', fn: () => G.say(['A big mound of tangled vines. Tiny sparkles drift up out of it now and then, like something underneath is breathing magic.']) }
+      : G.has('machete') ? { label: 'Cut away the vines', fn: () => { G.setFlag('fbenchFound'); rebuildSolids(); burst(21, 5, '#c8ffb0', 30); chime(3); G.say(['You hack the vines away. Underneath: a workbench grown out of living wood, its top polished smooth and humming with fairy magic.', 'You could knot a Carry Rope or grind Soften right here!']); } }
+      : { label: 'Look at the vines', fn: () => G.say(['Under the vines, something hums with magic. You\'d need a blade to cut through.']) } },
+  { id: 'fbench', map: 'fairygarden', tx: 20, ty: 4, tw: 2, th: 2, draw: 'fbench', vis: () => F('fbenchFound'), act: () => ({ label: 'Use the Fairy Workbench', fn: () => openStation('fbench') }) },
+  { id: 'poolveil', map: 'fairygarden', tx: 30, ty: 9, th: 4, draw: 'veil', layer: 'normal', act: () => ({ label: 'Look at the shimmer', fn: () => G.say(['Another veil, woven tighter than the first. Behind it you glimpse still, silver water.', 'FENNEL: That one\'s not fairy work. I can\'t open it. Not yet, anyway.']) }) },
+  { id: 'ring', map: 'fairygarden', tx: 14, ty: 6, tw: 3, th: 2, solid: false, layer: 'floor', draw: 'mushring', act: () => null },
   // ---------- the Keep's lower floor: storerooms
   { id: 'lstairs', map: 'keeplow', tx: 7, ty: 1, tw: 4, th: 2, solid: false, layer: 'floor', draw: 'kstairs', up: true, act: () => ({ label: '⬆ Back upstairs', fn: () => G.goMap('keep', 5.4, 16.2) }) },
   { id: 'garden1', map: 'keeplow', tx: 1, ty: 1, tw: 3, draw: 'gardenstuff', act: () => ({ label: 'Look at the garden tools', fn: () => G.say(['Rakes, hoes, a watering can with no bottom, stacks of clay pots, sacks of something that was once seed. Whoever kept the Keep\'s gardens kept them here.']) }) },

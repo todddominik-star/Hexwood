@@ -5,7 +5,7 @@ Todd: add your own notes anywhere (the TODD'S NOTES section at the bottom is
 a good spot), commit, and Claude will read them at the start of the next chat.
 
 Started: Nov 12, 2026
-Current version: v12 (Nov 30, 2026)
+Current version: v13 (Dec 3, 2026)
 Play link (once GitHub Pages is on): https://todddominik-star.github.io/Hexwood/
 
 
@@ -491,6 +491,58 @@ NEEDS DESIGN NEXT (Todd to journal):
   - The 6th Write: the spare Wisp Feather from the frogs' island has no
     formula waiting yet.
 
+
+v13 CHANGES (Dec 3)
+-------------------
+FIXES: Fennel now speaks when she enchants your first crystal. The mortar
+really gives 8 shards. Copper bands add empty slots (no free recharge).
+After Mending the wagon, it tells you exactly what's still missing (or
+that you can fix it now). Hidden (Seeker) secrets give a rare, faint
+twinkle in the world, so a curious player can tell where to look (the
+"Tig" locket on Sunny Lane, and the rest).
+BOULDERS: the Crossroads rockslide is three big boulders (2x2). Carry
+  lifts one per charm. MOVE: it floats behind you, even onto other screens;
+  "Set down" puts it on the nearest open spot. POSITION: stand still and
+  steer it up to 3 steps away; "Place" sets it exactly there (if it fits).
+  They can go anywhere walkable, not on trees, objects or you. Once all
+  three have been moved, the road between the Crossroads (south) and the
+  Western Side (north) opens both ways. (They can be carried to the swamp
+  later for stepping stones.)
+THE CRACKED GATE SPELL (Keep stairs up): 7 pastel pieces drift in a 3x3
+  fog around a dashed 6x6 square. Drag them (no turning, no snapping one at
+  a time). When every piece is within half a square of its place, the
+  whole square glows and the gate fades. Pieces reset if you step away.
+  (Could go up to 8x8 if it's too easy.)
+UPPER FLOOR 1: the Upper Hall; the CONSERVATORY (north) with planters of
+  roses, lilies, moon daisies and bluebells, and the closed four-petal
+  flower in the middle; the STUDY (SW: bookshelves, a desk with a faded
+  letter to Tig, a stuck closet); the LIVING ROOM (SE: fireplace, chairs,
+  rug). UPPER FLOOR 2: six bedrooms off a long carpeted hall; the roof
+  stairs at the east end are closed.
+AMBROSE: "Talk to Ambrose" opens a menu: Chat; Ask about a book (unread
+  ones only); Ask about something you carry (a grid of your backpack: tap
+  one); Ask about Tig (after finding the locket); Ask about Old Moss (after
+  reading the Moss book). He no longer peeks in your bag on his own.
+  Special answers for the crystal, shards, dust, odd stone (the sigil
+  logic), T button, locket, goblet, compass, Moss's note, wisp, bead, pick.
+THE VEIL (Crossroads, east): "Ask Fennel about the veil". She needs 3+
+  kindness. Then, in order: the Blue Glass Bead (or a button), Crystal
+  Dust (a shard ground at the mortar), and a finished Kindle Cube. The
+  veil peels open.
+THE FAIRY GARDEN (C5): a flowery meadow with a pond, a mushroom ring,
+  five hexed fairies, and a second, tighter veil on the east side hiding
+  the REFLECTING POOL (Fennel can't open it; later).
+  - Un-hex one fairy; the others dart away and hide until she's helped.
+  - She asks for a conservatory flower + a treat (each different; the 5th
+    fairy always wants the FOUR-PETAL FLOWER). Conservatory flowers can be
+    picked once the first fairy is un-hexed; carry up to 2 at a time.
+  - Each thanks you ("kindness isn't forgotten") and flies to the Keep.
+    All five done: the garden and the conservatory bloom in color.
+  - THE FAIRY WORKBENCH: a sparkling mound of vines; Seeker shows something
+    under it, the machete clears it. It makes Copper Dust, Carry Ropes,
+    Crystal Shards and Soften, right next to the quarry side of the map.
+STILL OPEN: what the fairies each help with later; the closet; the roof;
+  storerooms 3-4; the miner's hut; Todd's road map (next session).
 
 v12 CHANGES (Nov 30) - THE COPPER QUARRY
 ----------------------------------------
@@ -1129,6 +1181,8 @@ SESSION LOG
             restored, Carry, quarry gate, spell shelf.
 2026-11-30  Feather fix. v12: the Copper Quarry, crystals, Soften, mining,
             the ore wagon, Fox's wheel-for-goblet trade, Bruno's ore bin.
+2026-12-03  v13: fixes, boulders, stair gate puzzle, upper floors, Ambrose's
+            menu, the veil, the Fairy Garden and its fairies, fairy workbench.
 
 
 TODD'S NOTES
