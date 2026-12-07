@@ -5,7 +5,7 @@ Todd: add your own notes anywhere (the TODD'S NOTES section at the bottom is
 a good spot), commit, and Claude will read them at the start of the next chat.
 
 Started: Nov 12, 2026
-Current version: v13 (Dec 3, 2026)
+Current version: v14 (Dec 6, 2026)
 Play link (once GitHub Pages is on): https://todddominik-star.github.io/Hexwood/
 
 
@@ -491,6 +491,28 @@ NEEDS DESIGN NEXT (Todd to journal):
   - The 6th Write: the spare Wisp Feather from the frogs' island has no
     formula waiting yet.
 
+
+v14 CHANGES (Dec 6) - FIXES FROM TODD'S PLAY
+-------------------------------------------
+- Fennel no longer gets lost: if she's following you when you go into a
+  building (other than the hut), she waits outside and rejoins you when you
+  come back out ("Fennel was waiting outside for you").
+- Fairies: the "others hide" line counts what's left ("the last hexed
+  fairy...", or nothing when none are left).
+- The open four-petal flower (after the garden is done) no longer says it's
+  closed. A fairy says it's still gathering strength.
+- The freed fairies now flit around the conservatory, one per freed fairy,
+  each with a hello line.
+- Ambrose's "ask about something you carry" grid only shows things you
+  really have.
+- The veil: Fennel now recounts the three pieces in order, what's been
+  given so far and what's next; if you have it, she asks (Give / Remind me
+  what you need / Not yet); if not, "bring it back here to the veil."
+- The swamp's "TIN" stone post is gone (A4 won't link to the Tin Quarry).
+- Todd's road map is saved in docs/WORLD_MAP.txt (ROAD MAP, Dec 6).
+Todd liked: the bed descriptions (what book was on the pillow?), the fairy
+ring, helping Fennel open the veil, Fennel saying the pool's veil isn't her
+magic, the fairy workbench.
 
 v13 CHANGES (Dec 3)
 -------------------
@@ -1183,6 +1205,8 @@ SESSION LOG
             the ore wagon, Fox's wheel-for-goblet trade, Bruno's ore bin.
 2026-12-03  v13: fixes, boulders, stair gate puzzle, upper floors, Ambrose's
             menu, the veil, the Fairy Garden and its fairies, fairy workbench.
+2026-12-06  v14: fixes from play (Fennel waits outside, veil talk, fairies in
+            the conservatory). Road map saved.
 
 
 TODD'S NOTES

@@ -103,7 +103,7 @@ const G = {
     save();
   },
   goMap(map, x, y) {
-    startFade(() => { S.map = map; S.px = x; S.py = y; curZone = null; if (carrying && carrying.kind === 'boulder') { if (carrying.mode === 'move') { carrying.bx = x - 1; carrying.by = y - 1; } else { placeBoulder(); } } if (!OUTDOOR.includes(map)) { S.fairyOut = false; fairyRT = null; } else if (fairyRT) { fairyRT = { x: x - 0.8, y: y - 0.8 }; }
+    startFade(() => { S.map = map; S.px = x; S.py = y; curZone = null; if (carrying && carrying.kind === 'boulder') { if (carrying.mode === 'move') { carrying.bx = x - 1; carrying.by = y - 1; } else { placeBoulder(); } } if (!OUTDOOR.includes(map)) { if (S.fairyOut && map !== 'hut') S.fennelWaiting = true; S.fairyOut = false; fairyRT = null; } else if (fairyRT) { fairyRT = { x: x - 0.8, y: y - 0.8 }; } else if (S.fennelWaiting) { S.fennelWaiting = false; S.fairyOut = true; fairyRT = { x: x - 0.8, y: y - 0.8 }; setTimeout(() => toast('🧚 Fennel was waiting outside for you.'), 700); }
       if (!S.visited[map]) { S.visited[map] = true; if (map === 'village') setTimeout(() => notice(`🏘️ Welcome to ${VILLAGE_NAME}. Every house is gray and hexed... but you can help.`), 1200);
         if (map === 'swamp') setTimeout(() => notice('🚧 This area is still being designed. Walk around and look, but it can\'t be restored yet.'), 1200); } spawnCreatures(); save(); });
   },
@@ -178,23 +178,7 @@ const G = {
   },
   veilAct() {
     if (!G.flag('fairyFree')) return { label: 'Look at the shimmer', fn: () => G.say(['The road east vanishes into a shimmering veil, like heat over a summer road. Behind it, trees glitter.']) };
-    const step = S.veilStep || 0;
-    return { label: 'Ask Fennel about the veil', fn: () => {
-      if (step === 0 && (S.favor || 0) < 3) { G.say(['FENNEL: That\'s the way to the Fairy Garden. My home! But opening the veil takes powerful magic.', 'FENNEL: I\'m not strong enough right now. Maybe once I\'ve had a few more treats...']); return; }
-      const need = [['bead', 'button'], ['crystaldust'], ['kindle']][step];
-      if (step < 2) {
-        const k = need.find(x => G.has(x));
-        if (!k) { G.say([step === 0 ? 'FENNEL: I can do it! But I need to build up my magic, one step at a time. First, something bright and pretty to focus on. That blue glass bead would be perfect. Or a shiny button, if the bead\'s gone.' : 'FENNEL: Next, crystal dust. Grind a crystal shard at the mortar, fine as flour. I\'ll need it to spread the magic thin and wide.']); return; }
-        choice(step === 0 ? `FENNEL: Can I have the ${ITEMS[k].name}? I\'ll use it to focus.` : 'FENNEL: Crystal dust! May I?', ['Give it to Fennel', 'Not yet'], c => { if (c) return; G.take(k); S.veilStep = step + 1; save(); burst(S.px, S.py - 1, '#d9b8ff', 20); chime(2);
-          G.say(step === 0 ? ['Fennel holds the bead up to the veil. It ripples, like a pond when a pebble drops in.', 'FENNEL: Good! Now some crystal dust, to spread the magic out.'] : ['Fennel tosses the crystal dust into the air. It hangs there, glittering, all across the veil.', 'FENNEL: Last thing: a Kindle Cube. A little fire to make it all catch!']); });
-        return;
-      }
-      const ki = S.pouch.findIndex(p => p.type === 'kindlecube');
-      if (ki < 0) { G.say(['FENNEL: Now I need a finished Kindle Cube. The fire will spread the dust across the whole veil!']); return; }
-      choice('FENNEL: Ready? Give me the Kindle Cube!', ['Hand over the Kindle Cube', 'Not yet'], c => { if (c) return;
-        S.pouch.splice(ki, 1); S.flags.veilOpen = true; rebuildSolids(); save(); chime(4); burst(30.5, 11, '#ffd27a', 40); burst(30.5, 11, '#d9b8ff', 30);
-        G.say(['Fennel flings the cube into the glittering dust. A ripple of golden fire races across the veil, and the whole shimmer peels open like a curtain.', 'FENNEL: Home! Come on, come see the Fairy Garden!']); });
-    } };
+    return { label: 'Ask Fennel about the veil', fn: () => veilTalk() };
   },
   gardenFairyAct(i) {
     const q = S.fq || (S.fq = { active: null, k: 0, used: [], treats: [] });
@@ -216,7 +200,8 @@ const G = {
       const tr = pick(['honey', 'strawberry', 'inkberry', 'apple', 'berrytart', 'turnover'].filter(t => !q.treats.includes(t)));
       q.active = i; q.want = { flower: fl, treat: tr }; S.flags.fairyQuestStarted = true; save();
       burst(gardenFairyPos(i).x, gardenFairyPos(i).y, '#fff6c8', 24); sparkleSound();
-      G.say(['The gray falls away and a tiny fairy shakes out her wings. All around the garden, the other hexed fairies flinch and dart off to hide.', 'FAIRY: Oh! I can move! Thank you! Only... I\'m so weak. The hex took everything.',
+      const left = 5 - q.k - 1;
+      G.say([`The gray falls away and a tiny fairy shakes out her wings.${left > 1 ? ' All around the garden, the other hexed fairies flinch and dart off to hide.' : left === 1 ? ' Across the garden, the last hexed fairy flinches and darts off to hide.' : ''}`, 'FAIRY: Oh! I can move! Thank you! Only... I\'m so weak. The hex took everything.',
         `FAIRY: Could you bring me a ${ITEMS[fl].name} from the Keep\'s conservatory? And a ${ITEMS[tr].name}? That would set me right.`].concat(fl === 'f_four' ? ['FAIRY: The four-petal flower is very special. It powers magic that fairies have nearly forgotten. Take care of it.'] : []));
     } };
   },
@@ -224,6 +209,7 @@ const G = {
     const key = 'f_' + f, it = ITEMS[key];
     if (!G.flag('fairyQuestStarted')) return { label: 'Look at the flowers', fn: () => G.say([f === 'four' ? 'A small plant with four tight, gray buds. Even closed up, it looks rare and important.' : `A planter of ${it.name.replace('Conservatory ', '').toLowerCase()}s, gray and closed up tight. They need someone who knows flowers.`]) };
     const want = S.fq && S.fq.want && S.fq.want.flower;
+    if (f === 'four' && G.flag('gardenDone')) return { label: 'Look at the flower', fn: () => G.say(['The four-petal flower stands wide open now, golden and glowing. The fairies hover around it all day long.', 'FAIRY: Not yet! It\'s still gathering its strength. You\'ll know when it\'s time.']) };
     if (f === 'four' && want !== 'f_four') return { label: 'Look at the flower', fn: () => G.say(['The four-petal flower is still closed tight. It isn\'t ready to be picked yet.']) };
     const carried = ['f_rose', 'f_lily', 'f_daisy', 'f_bluebell', 'f_four'].reduce((n, k) => n + G.count(k), 0);
     if (carried >= 2) return { label: 'Look at the flowers', fn: () => G.say(['Your hands are full of flowers already. You can carry two at a time.']) };
@@ -1894,7 +1880,7 @@ const OWL_ITEMS = {
   pick: ['A miner\'s pick, from the Keep\'s storeroom. The quarry folk used to sing while they swung those.'],
 };
 function openAskOwl() {
-  const ks = Object.keys(S.inv).filter(k => S.inv[k] > 0 && ITEMS[k]);
+  const ks = Object.keys(S.inv).filter(k => G.count(k) > 0 && ITEMS[k]);
   $('ptitle').textContent = '🦉 Ask Ambrose about...';
   $('pbody').innerHTML = '<p class="muted small">Tap something from your backpack.</p><div class="askgrid">' + ks.map(k => `<button data-ask="${k}">${ITEMS[k].icon}<br><span>${ITEMS[k].name}</span></button>`).join('') + '</div>';
   $('pbody').querySelectorAll('[data-ask]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); G.owlAbout(b.dataset.ask); }));
@@ -1945,6 +1931,35 @@ function openGatePuzzle() {
   $('panel').classList.add('show');
   raf = requestAnimationFrame(draw);
   window._gp = pieces;   // for testing
+}
+
+// Fennel opens the veil in three steps. She always recounts where you are, then asks for the next piece.
+const VEIL_STEPS = [
+  { name: 'something bright and pretty to focus on: the blue glass bead, or a shiny button', has: () => ['bead', 'button'].find(k => G.has(k)), done: 'the blue glass bead to focus on' },
+  { name: 'Crystal Dust, a shard ground fine at the mortar, to spread the magic thin and wide', has: () => G.has('crystaldust') ? 'crystaldust' : null, done: 'crystal dust, hanging all across the veil' },
+  { name: 'a finished Kindle Cube, so the fire can carry the magic across the whole veil', has: () => S.pouch.some(p => p.type === 'kindlecube') ? 'kindle' : null, done: 'a Kindle Cube' },
+];
+function veilTalk() {
+  const step = S.veilStep || 0;
+  if (step === 0 && (S.favor || 0) < 3) { G.say(['FENNEL: That\'s the way to the Fairy Garden. My home! But opening the veil takes powerful magic.', 'FENNEL: I\'m not strong enough right now. Maybe once I\'ve had a few more treats...']); return; }
+  const recap = step === 0 ? ['FENNEL: I think I can open it! But I need to build my magic up, one piece at a time, in this order:',
+      '1. ' + VEIL_STEPS[0].name + '.', '2. ' + VEIL_STEPS[1].name + '.', '3. ' + VEIL_STEPS[2].name + '.']
+    : ['FENNEL: So far we\'ve given the veil ' + VEIL_STEPS.slice(0, step).map(v => v.done).join(', and ') + '.', 'FENNEL: Next I need ' + VEIL_STEPS[step].name + '.'];
+  const have = VEIL_STEPS[step].has();
+  if (!have) { G.say(recap.concat(['FENNEL: Bring it back here to the veil when you have it. I\'ll be ready.'])); return; }
+  const label = have === 'kindle' ? 'your Kindle Cube' : 'the ' + ITEMS[have].name;
+  G.say(recap, () => choice(`FENNEL: Oh, you have ${label}! Shall we try it now?`, [`Give Fennel ${label}`, 'Remind me what you need', 'Not yet'], c => {
+    if (c === 1) { G.say(['FENNEL: Three things, in order: ' + VEIL_STEPS.map((v, i) => (i < step ? '✓ ' : '') + v.name.split(',')[0]).join('; ') + '.']); return; }
+    if (c) return;
+    if (have === 'kindle') {
+      S.pouch.splice(S.pouch.findIndex(p => p.type === 'kindlecube'), 1); S.veilStep = 3; S.flags.veilOpen = true; rebuildSolids(); save(); chime(4); burst(30.5, 11, '#ffd27a', 40); burst(30.5, 11, '#d9b8ff', 30);
+      G.say(['Fennel flings the cube into the glittering dust. A ripple of golden fire races across the veil, and the whole shimmer peels open like a curtain.', 'FENNEL: Home! Come on, come see the Fairy Garden!']);
+      return;
+    }
+    G.take(have); S.veilStep = step + 1; save(); burst(S.px, S.py - 1, '#d9b8ff', 20); chime(2);
+    G.say(step === 0 ? ['Fennel holds the bead up to the veil. It ripples, like a pond when a pebble drops in.', 'FENNEL: It\'s listening! Next: Crystal Dust. Grind a crystal shard at the mortar, fine as flour.']
+      : ['Fennel tosses the crystal dust into the air. It hangs there, glittering, all across the veil.', 'FENNEL: Last thing: a Kindle Cube. A little fire to make it all catch!']);
+  }));
 }
 
 function openShelf() {
@@ -3056,8 +3071,9 @@ const DRAW = {
     ctx.fillStyle = C(up ? '#4f8a4a' : '#7a8a6a', g); for (let i = 0; i < 6; i++) { ctx.save(); ctx.translate(x + w / 2, y + h * 0.5); ctx.rotate(-1.4 + i * 0.56); ctx.beginPath(); ctx.ellipse(0, -h * (up ? 0.45 : 0.3), w * 0.09, h * (up ? 0.4 : 0.3), up ? 0 : 0.5, 0, 7); ctx.fill(); ctx.restore(); }
   },
   gfairy(o, x, y, w, h, g, t) {
-    const q = S.fq || {}, active = q.active === o.n, hiding = q.active !== null && q.active !== undefined && !active;
+    const q = S.fq || {}, keep = o.map === 'keepup', active = keep || q.active === o.n, hiding = !keep && q.active !== null && q.active !== undefined && !active;
     let ox = 0, oy = Math.sin(t * 2 + o.n) * 3;
+    if (keep) { ox = Math.sin(t * 0.7 + o.n * 1.3) * TS * 1.6; oy = Math.sin(t * 1.1 + o.n * 2) * TS * 0.9; }
     if (hiding) { const dx = (o.tx + 0.5) - S.px, dy = (o.ty + 0.5) - S.py, d = Math.hypot(dx, dy) || 1; if (d < 3) { ox = dx / d * (3 - d) * TS * 0.5; oy += dy / d * (3 - d) * TS * 0.5; } ox += Math.sin(t * 6 + o.n) * 4; }
     const cx = x + w / 2 + ox, cy = y + h * 0.4 + oy, col = ['#ffb3d9', '#b3e0ff', '#c9ffb3', '#ffe9a8', '#e0c8ff'][o.n];
     if (active) { const gl = ctx.createRadialGradient(cx, cy, 0, cx, cy, TS * 0.6); gl.addColorStop(0, 'rgba(255,250,200,0.6)'); gl.addColorStop(1, 'rgba(255,250,200,0)'); ctx.fillStyle = gl; circ(cx, cy, TS * 0.6); ctx.fill(); }

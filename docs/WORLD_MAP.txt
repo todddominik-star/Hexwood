@@ -99,3 +99,23 @@ QUESTIONS TO TALK THROUGH LATER (Claude's notes, not decisions)
 - How the built maps connect today vs. the grid: built maps join east-west
   (Hut D6 -> Old Road D5 -> Thistledown D4 -> Willow Bend D3). The village's
   north-west road with fallen trees would lead up toward E3 Lowlands / E4.
+
+
+ROAD MAP (Todd, Dec 6, 2026)
+----------------------------
+Already built and fine: the links among D4, D5, D6; C3, C4, C5, C6;
+B3, B4, B5; A4. Change: A4 (Clay Swamp) does NOT link to the Tin Quarry
+(the "TIN" stone post in the swamp was removed).
+
+Road links still to build, upper left to lower right:
+  H6-G6
+  G1-F1   G2-F2   G4-G5   G5-F5   G5-G6
+  F1-F2   F2-F3   F5-E5
+  E2-E3   E3-D4 (bridge blocked by logs)
+  E4-D4 (the road at the north end of town continues)
+  E4-E5   E5-E6
+  D2-D3   D7-C7
+  C2-B2   C6-B7   C7-B7
+  B2-B3   B2-B1   B5-B6 (Granite Quarry)   B6-A6 (Tin Quarry)
+  B7-B8-B9   B7-A7
+  A2-A3   A5 (unknown quarry)-A6

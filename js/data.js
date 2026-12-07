@@ -2,7 +2,7 @@
 // Object "act" functions run at play time and use the G helpers in game.js.
 'use strict';
 
-const VERSION = 'v13';
+const VERSION = 'v14';
 const VILLAGE_NAME = 'Thistledown';
 
 // ---------------------------------------------------------------- items
@@ -1022,7 +1022,6 @@ const OBJECTS = [
   { id: 'cqsign', map: 'cquarry', tx: 4, ty: 11, draw: 'signpost', act: () => ({ label: 'Read the sign', fn: () => G.say(['"COPPER QUARRY. Soften before you dig. Carry no more than you can lift."']) }) },
   // ---------- the Clay Swamp
   { id: 'claypit', map: 'swamp', tx: 22, ty: 13, tw: 4, th: 3, draw: 'claypit', act: () => ({ label: 'Look at the clay pit', fn: () => G.say(['A wide pit of thick, sticky clay, reddish even under the hex. Old shovel marks line the sides.', 'Perfect for bricks or pots... but you\'d need a proper way to dig it out.']) }) },
-  { id: 'swampstone', map: 'swamp', tx: 4, ty: 11, draw: 'swampstone', act: () => ({ label: 'Look at the stone post', fn: () => G.say(['A mossy stone post, half sunk in the mud. Carved on it: an arrow pointing east, and one word: TIN.']) }) },
   { id: 'oldboat', map: 'swamp', tx: 7, ty: 14, tw: 2, draw: 'boat', act: () => ({ label: 'Look at the boat', fn: () => G.say(['A little flat-bottomed boat, stuck in the reeds. It has a hole you could put your fist through.']) }) },
   // ---------- the Crossroads
   { id: 'signpost4', map: 'crossroads', tx: 17, ty: 8, draw: 'signpost4',
@@ -1104,6 +1103,8 @@ const OBJECTS = [
   ...[[4, 8], [10, 8], [15, 8], [4, 21], [10, 21], [15, 21]].map(([tx, ty], i) => ({ id: 'kchest' + i, map: 'keepup2', tx, ty, draw: 'chest', act: () => ({ label: 'Look in the chest', fn: () => G.say(['Folded clothes and old linen. Nothing you need.']) }) })),
   // ---------- the Fairy Garden
   ...[[5, 4], [9, 17], [26, 4], [25, 16], [12, 3]].map(([tx, ty], i) => ({ id: 'gfairy' + i, map: 'fairygarden', tx, ty, solid: false, draw: 'gfairy', n: i, vis: () => !F('fairyHelp' + i), act: () => G.gardenFairyAct(i) })),
+  ...[[4, 4], [12, 4], [7, 7], [14, 8], [10, 2]].map(([tx, ty], i) => ({ id: 'cfairy' + i, map: 'keepup', tx, ty, solid: false, draw: 'gfairy', n: i, vis: () => F('fairyHelp' + i),
+    act: () => ({ label: 'Say hello', fn: () => G.say([['FAIRY: Hello again! These roses were thirsty, poor things.', 'FAIRY: We\'re waking the whole room up, one leaf at a time.', 'FAIRY: Remember, if you ever need help, just ask!', 'FAIRY: The bluebells ring when you come in. Can you hear them?', 'FAIRY: The four-petal flower likes it when we sing to it.'][i]]) }) })),
   { id: 'vinemound', map: 'fairygarden', tx: 20, ty: 4, tw: 2, th: 2, draw: 'vinemound', seekable: true, vis: () => !F('fbenchFound'),
     act: () => !S.revealed.vinemound ? { label: 'Look at the vines', fn: () => G.say(['A big mound of tangled vines. Tiny sparkles drift up out of it now and then, like something underneath is breathing magic.']) }
       : G.has('machete') ? { label: 'Cut away the vines', fn: () => { G.setFlag('fbenchFound'); rebuildSolids(); burst(21, 5, '#c8ffb0', 30); chime(3); G.say(['You hack the vines away. Underneath: a workbench grown out of living wood, its top polished smooth and humming with fairy magic.', 'You could knot a Carry Rope or grind Soften right here!']); } }
