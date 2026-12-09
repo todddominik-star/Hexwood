@@ -492,6 +492,56 @@ NEEDS DESIGN NEXT (Todd to journal):
     formula waiting yet.
 
 
+TIG'S BACKSTORY AND THE TELEPORT SPELL (Todd, Dec 8)
+----------------------------------------------------
+Full text: docs/Tig_Backstory_2026-12-08.txt. The short version:
+- TIG = MOGANNOTTIG, an ELF (he), from HIMOGORIAN, north and east of the
+  sea-port ANSALMAGOR (which is north of Thistledown), reached by a coastal
+  path behind the RONDORDONIAN RANGE ("the Black Mountains"). Most north-
+  bound travelers miss the east road and go west of the mountains to the
+  SHUDONITE PLAINS; that road ran on west to YANFORD, later "the Ancient
+  City", now lost to legend.
+- Elves are expected to run and shoot; Tig hated both (and the smell of
+  snow-cat-gut bowstrings). He loved making sparkles and tiny floating,
+  circling things. His mother adored that; nobody else did. At 50 (young
+  for an elf) he left to learn magic, reached Thistledown at 72, and
+  OLD MOSS agreed to teach him.
+- His KINDLE set the dry river reeds alight once, so Moss had him practice
+  north of town, in what became TIG'S HOLLOW: dancing, muttering, casting,
+  singing Elvish songs. He helped townsfolk with the spells he was good at.
+- He visited his mother every year and came back grumpy about the long
+  trip. Moss helped him find a faster way: people near the Hollow heard
+  singing, then a BLUE FLASH, and Tig was gone a week; later a PINK FLASH,
+  and he'd stroll into town famished, full of stories. Once he brought back
+  the pale FOUR-PETAL FLOWER for the Lord of the Keep's conservatory. It
+  thrives around Thistledown.
+TIG'S HOLLOW (layout): an oval clearing, wider than long. West side: an old
+  gnarled tree trunk used as a workbench, with glass vials and powder all
+  over and around it. Just north of center: a FIRE RING full of burnt
+  Kindle cubes (Kindle doesn't last here; it has to be restarted). East
+  side: a broken, overgrown stone circle: Tig's old sigil.
+  - Look at the workbench once: vials and powders. Twice: there might be
+    something valuable if you sort and clean up. Agree to do it: no
+    ingredients, but HALF OF A TORN SPELLBOOK PAGE.
+  - The other half: the Purple Mountain lowlands, near a strange rock,
+    found with Seeker.
+TELEPORT (from the two halves): the halves can't be put in the spellbook.
+  With BOTH halves in the backpack, cast WRITE; the halves crumble away and
+  the formula is written. (Ingredients for teleport itself: undecided.)
+  - Reading it, the player realizes the broken circle in the Hollow was a
+    destination sigil.
+  - SETTING A DESTINATION: the sigil outside the hut. Get a BRONZE DISK
+    made at the forge; add FOUR-PETAL FLOWER dust (mortar), SPIDER WEB and
+    a HIPPOGRIFF FEATHER (Oscar!); place the disk at the center of the
+    sigil.
+  - USE: travel far, cast Teleport: a doorway opens back to the sigil.
+    Walk around the destination as you like; to return, go back to the
+    swirling blue light and step in, and you return to where you cast it.
+  - A set sigil is permanent for its caster; only time and abandonment
+    wear it away (as with Tig's).
+FOR THE NEXT BUILD: Ambrose's "Ask about Tig" should say "he", and can
+  hint he was an elf who studied with Moss and practiced north of town.
+
 v14 CHANGES (Dec 6) - FIXES FROM TODD'S PLAY
 -------------------------------------------
 - Fennel no longer gets lost: if she's following you when you go into a
