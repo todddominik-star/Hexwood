@@ -567,6 +567,39 @@ THE LOWLANDS (E3) sketch: a PATH (not a road) zig-zags up a rocky incline
   the south-west with IRONSTONE and the STRANGE ROCK (second torn page,
   Seeker); trees in the corners; grass and a ROAD running to the south-east
   corner.
+ANSWERS (Todd, Dec 18):
+  1. The spell is called HOMING in the game (Todd may say "teleport").
+  2. Tossing a worn item into the pink orb: possible, but it shuts the spell
+     down and leaves the player at home with a long walk back. Closing the
+     door that way is the player's choice. (How to interact: later.)
+  3. The player's disk is BRONZE. The forge and quarry existed before the
+     player, so bronze is possible; Bruno only brings up bronze once the
+     player drops TIN into his bin (after the Tin Quarry opens).
+  4. JARBOR (not Jarbon).  5. BURTICH (not Burthich).
+  6. Update Ambrose: Moss is a halfling. He may say Moss just *feels* old,
+     or the "older than any tree" line moves to Tig (an elf, really older).
+  7. Oscar's food stays STRAWBERRY SHORTCAKE: it was the trap, but it's his
+     new favorite and he can't resist.
+SIGILS: Todd will draw LORD BURTICH's sigil (four-petal flower) and decide
+  Tig's and Moss's. The rune stone by the hut may be the PLAYER'S sigil
+  (where the player's bronze disk goes). MOSS'S SIGIL is buried in the
+  grass, hidden by a spell, in the middle of the OLD STONES (more later).
+SCALE (hundreds of screens): see "BUILD PLAN FOR A BIG MAP" below.
+
+BUILD PLAN FOR A BIG MAP
+------------------------
+- A screen costs very little: ~800 tiles of text plus its objects, a few
+  KB. Hundreds of screens is a couple of MB of JavaScript at most, which a
+  phone loads and caches (the service worker keeps it offline) without
+  trouble. Saves only store flags and positions, never maps.
+- Next build housekeeping: (1) split js/data.js into one file per region
+  (js/regions/*.js) so it stays easy to edit; (2) build each map's walls
+  and collisions only when you enter it (today every map is rebuilt on
+  every change, fine now, wasteful at 300 maps); (3) maps keep using the
+  same tile and object system, so nothing about play changes.
+- Later, only if needed: load a region's file the first time you walk
+  toward it. Not needed at this size.
+
 THINGS IN THE GAME THAT NOW NEED A LOOK (next build, after Todd's answers):
   - The player's spellbook IS Moss's book (fits the blank pages and Write).
   - Ambrose's lines about Moss ("older than any tree") and Tig ("they").
