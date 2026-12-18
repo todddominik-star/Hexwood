@@ -492,6 +492,90 @@ NEEDS DESIGN NEXT (Todd to journal):
     formula waiting yet.
 
 
+FARELOW: MOSS, THE LORDS, OSCAR AND THE HEX (Todd, Dec 18)
+---------------------------------------------------------
+Full text: docs/Farelow_Moss_and_Lord_Max_2026-12-18.txt (this one wins over
+Tig's story where they disagree). Sketches: docs/Farelow_world_sketch_
+2026-12-18.jpg (the wider world) and docs/Tigs_Hollow_E4_and_Lowlands_E3_
+sketch_2026-12-18.jpg.
+THE WORLD IS FARELOW. Thistledown sits between the Purple Mountains (west)
+  and the Great Forest (north); the Blue Tower at the forest's north edge,
+  the road north to ANSALMAGOR (a port on the WHARSH, the great sea to the
+  west). The Rondordonian Range beyond; Himogorian behind it to the
+  north-west. Roads to the Shudonite Plains, Yanford, BULLTON and CARTISH
+  and the GREAT FOGGY FOREST. South-east: a bridge (the RAINBOW BRIDGE)
+  guarded by WYVERNS and HIPPOGRIFFS, to JARBOR, a land full of magic; a
+  chasm beyond Bullton; EXILE island south of Jarbor across a stretch of
+  the Wharsh. The Keep and the Quarry are south of Thistledown.
+MOSS = MOSSALEV GUTENAG, a Druid Halfling from Ansalmagor. As a boy he
+  traded a pink glitter cube to a wandering gnome-dwarf woman for a
+  SPELLBOOK: about a dozen spells, with magic brimming on blank pages
+  halfway through (more waiting to be found). He kept it secret, practiced
+  near Bullton (fairy magic there). A white wizard warned him to keep magic
+  hidden, especially in Ansalmagor. He moved outside Thistledown and built
+  a HUT (the player's hut). Always has an unlit pipe in his mouth.
+THE LORDS OF THE KEEP: LORD GREFF built it (many floors up, a few below),
+  near the cliffs facing the Wharsh, then rode north to the Shudonite
+  Plains to find a wife and never came back. KING ROALF, a kind but
+  absent-minded BEAR, tried and failed to run it; the townsfolk asked him
+  to move on, and he ended up in the Great Foggy Forest. Then MAXWELL
+  "MAX" BURTICH, LORD BURTICH, well liked, traded wood, iron, copper and
+  marble north. Moss was a regular at the Keep; Tig visited too.
+THE HOMING SPELL (Moss's ingredients + Tig's elvish sigils): a metal disk,
+  enchanted by the caster, placed at the center of a sigil that is the
+  caster's own symbol. From far away, cast Homing: a shimmering BLUE
+  doorway takes you home to the sigil. A small PINK flickering orb stays
+  over the sigil and at the place you cast from; step back into it at the
+  sigil and it takes you back. The pink orb only opens for the caster (or
+  the caster's own garments: Tig's scarf and shoes, Moss's pipe). Tig used
+  it to visit his mother, and even went to Jarbor.
+OSCAR'S CAPTURE: the Lord longed for a hippogriff companion. Refused twice
+  (the second time he brought honeycakes). Then, using a CARRY spell on a
+  rope (Moss had shared Carry with him) and a STRAWBERRY SHORTCAKE as bait,
+  he captured one at the rainbow bridge and CHAINED it in a well-lit room
+  at the end of a long corridor below the Keep. Moss and Tig were
+  outraged (Moss above all, since it was his spell).
+THE LORD'S EXILE: Moss and Tig chose the Lord's sigil (the FOUR-PETAL
+  FLOWER, the Keep's number four), had him enchant a COPPER amulet (really
+  his own homing disk) by his own hand. Tig took the "broken amulet" to
+  EXILE island (fairies flew him across for strawberries; a second
+  hippogriff, Oscar's kin, carried him home) and set it on a sigil there.
+  The Lord was talked into walking through the blue doorway without his
+  ceremonial cape; it took him to the island; the cape was thrown back
+  through the pink orb, which then vanished. He's stranded. Moss and Tig
+  couldn't break the chains that night and promised to come back.
+THE HEX: the FAIRY QUEEN, ZARRY (attractive, short-tempered), heard of the
+  kidnapping and the exile, decided the land's magical balance was wrong,
+  and HEXED ALL OF FARELOW until she could investigate. Her fairies flew
+  out; none returned. She flew to the rainbow bridge, her companions were
+  caught in the gray haze and fell into the chasm, and halfway across her
+  own hex caught her too. She's frozen on the bridge.
+  -> THE PLAYER WAKES UP IN MOSS'S HOUSE. That's the start of the game.
+TIG NOW: somehow just outside CARTISH, trapped across a small stony divide
+  under a cliff wall. The player un-hexes him from a short distance (or
+  with help from one of the Keep fairies). He teaches the Homing spell and
+  tosses over a small sack of ingredients; if the player has cast MEND
+  TWICE on Tig's broken sigil in his Hollow, he can home out of his rocky
+  prison and help the player from the Hollow.
+MOSS NOW: not found; very far across the land. (How he got there: open.)
+TIG'S HOLLOW (E4) sketch: the oval clearing in the north half; stump
+  workbench west, fire ring north-center, the broken sigil east (in grass,
+  weeds, vines). A road runs across below it east-west, and meets the road
+  up from Thistledown (south) in a T. Woods all around.
+THE LOWLANDS (E3) sketch: a PATH (not a road) zig-zags up a rocky incline
+  across the north, with inclines off west and east; rocks and gravel in
+  the south-west with IRONSTONE and the STRANGE ROCK (second torn page,
+  Seeker); trees in the corners; grass and a ROAD running to the south-east
+  corner.
+THINGS IN THE GAME THAT NOW NEED A LOOK (next build, after Todd's answers):
+  - The player's spellbook IS Moss's book (fits the blank pages and Write).
+  - Ambrose's lines about Moss ("older than any tree") and Tig ("they").
+  - Moss's note in the Keep kitchen, the study's "Dear Tig" letter, the
+    child's toy hippogriff in a bedroom: check they fit.
+  - Oscar: chained (not just trapped by the hex); his un-hex needs "a little
+    extra" = food. Given the shortcake was the bait, maybe a honeycake, or
+    he's wary of shortcake. To decide.
+
 TIG'S BACKSTORY AND THE TELEPORT SPELL (Todd, Dec 8)
 ----------------------------------------------------
 Full text: docs/Tig_Backstory_2026-12-08.txt. The short version:
